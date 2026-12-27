@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>콩콩 파티게임 테스터 참여</title>
+<meta property="og:title" content="콩콩 파티게임 테스터 참여">
+<meta property="og:description" content="① 그룹 가입 ② 앱 설치, 두 번만 누르면 돼요 (안드로이드)">
+<meta property="og:image" content="https://kongjoky.github.io/KongKong/kk-icon-512.png">
+<link rel="icon" href="/KongKong/kk-icon-192.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f4fc;color:#2b2540;font:17px/1.6 system-ui,-apple-system,"Noto Sans KR",sans-serif;word-break:keep-all}
+main{max-width:440px;margin:0 auto;padding:20px 20px 40px}
+#lang{display:block;margin-left:auto;padding:10px 14px;border:0;background:none;color:#5a3fc0;font:inherit;font-size:15px;cursor:pointer}
+.icon{display:block;width:88px;height:88px;margin:0 auto 12px;border-radius:20px}
+h1{margin:0;text-align:center;font-size:25px;line-height:1.35}
+.sub{margin:8px 0 24px;text-align:center;color:#5d5675}
+section{margin-bottom:14px;padding:18px;border-radius:16px;background:#fff}
+h2{margin:0 0 4px;font-size:19px}
+section p{margin:0 0 14px;color:#5d5675;font-size:16px}
+.btn{display:block;padding:14px;border-radius:12px;background:#5a3fc0;color:#fff;text-align:center;text-decoration:none;font-weight:700}
+.btn:focus-visible,#lang:focus-visible{outline:3px solid #f2a900;outline-offset:2px}
+ul{margin:22px 0 0;padding-left:20px;font-size:16px}
+li{margin-bottom:8px}
+li a{color:#5a3fc0}
+html[lang=ko] [data-l=en],html[lang=en] [data-l=ko]{display:none}
+</style>
+</head>
+<body>
+<main>
+<button id="lang" type="button"><span data-l="ko">English</span><span data-l="en">한국어</span></button>
+<img class="icon" src="/KongKong/kk-icon-192.png" alt="">
+<h1><span data-l="ko">콩콩 파티게임 테스터 참여</span><span data-l="en">Test KongKong Party Game</span></h1>
+<p class="sub"><span data-l="ko">안드로이드폰에서 순서대로 눌러 주세요</span><span data-l="en">On your Android phone, follow the two steps in order</span></p>
+<section>
+<h2><span data-l="ko">① 그룹 가입</span><span data-l="en">① Join the group</span></h2>
+<p><span data-l="ko">열리는 화면에서 ‘그룹 가입’을 누르고 여기로 돌아오세요.</span><span data-l="en">Tap “Join group” on the page that opens, then come back here.</span></p>
+<a class="btn" target="_blank" rel="noopener" href="https://groups.google.com/g/kongkong-party-game-tester"><span data-l="ko">그룹 가입하기</span><span data-l="en">Join the group</span></a>
+</section>
+<section>
+<h2><span data-l="ko">② 앱 설치</span><span data-l="en">② Install the app</span></h2>
+<p><span data-l="ko">‘테스터 되기’를 누른 다음 ‘Google Play에서 다운로드’를 누르세요.</span><span data-l="en">Tap “Become a tester”, then “Download it on Google Play”.</span></p>
+<a class="btn" target="_blank" rel="noopener" href="https://play.google.com/apps/testing/io.github.kongjoky.kongkong"><span data-l="ko">테스터 참여하고 설치하기</span><span data-l="en">Become a tester and install</span></a>
+</section>
+<ul>
+<li><span data-l="ko">두 단계 모두 Play 스토어에 로그인된 구글 계정으로 해 주세요.</span><span data-l="en">Use the Google account from your Play Store for both steps.</span></li>
+<li><span data-l="ko">설치 후 14일 동안 지우지 말고, 2~3일에 한 번 5분만 게임해 주세요.</span><span data-l="en">Keep it installed for 14 days and play about 5 minutes every 2–3 days.</span></li>
+<li><span data-l="ko">로그인이 안 되면 이 페이지를 크롬에서 열어 보세요.</span><span data-l="en">If sign-in fails, open this page in Chrome.</span></li>
+<li><span data-l="ko">아이폰은 테스터 참여가 안 되지만 <a href="/KongKong/">웹에서 게임</a>할 수 있어요.</span><span data-l="en">iPhones can’t join the test, but you can <a href="/KongKong/">play on the web</a>.</span></li>
+</ul>
+</main>
+<script>
+var r=document.documentElement;
+function set(l){r.lang=l;document.title=l=='ko'?'콩콩 파티게임 테스터 참여':'Test KongKong Party Game'}
+set(/^ko/i.test(navigator.language||'')?'ko':'en');
+document.getElementById('lang').onclick=function(){set(r.lang=='ko'?'en':'ko')};
+</script>
+</body>
+</html>
