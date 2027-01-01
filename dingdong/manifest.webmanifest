@@ -1,0 +1,19 @@
+{
+  "id": "/dingdong/",
+  "name": "딩동쓱싹 피아노와 그림",
+  "short_name": "딩동쓱싹",
+  "description": "만 6세와 만 8세가 피아노와 그림을 하나씩 따라 배우는 앱",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fff9ee",
+  "theme_color": "#ffc9d6",
+  "categories": ["education", "kids"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "mask-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

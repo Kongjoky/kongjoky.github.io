@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>딩동쓱싹 피아노와 그림</title>
+<meta name="description" content="만 6세와 만 8세가 피아노와 그림을 하나씩 따라 배우는 앱">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="딩동쓱싹">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#ffc9d6">
+<style>
+@font-face{font-family:Jua;src:url(fonts/jua.woff2) format("woff2");font-display:swap}
+:root{color-scheme:light}
+html,body{margin:0;height:100%;overflow:hidden;background:#fff9ee;color:#3d2645;font-family:Jua,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;-webkit-tap-highlight-color:transparent}
+</style>
+</head>
+<body>
+<canvas id="c" role="application" aria-label="딩동쓱싹, 피아노와 그림 배우기">딩동쓱싹: 어린이 피아노와 그림 배우기</canvas>
+<script src="js/core.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/art.js"></script>
+<script src="js/songs.js"></script>
+<script src="js/piano-lessons.js"></script>
+<script src="js/piano.js"></script>
+<script src="js/pictures.js"></script>
+<script src="js/draw-lib.js"></script>
+<script src="js/draw-a.js"></script>
+<script src="js/draw-b.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/scenes.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
