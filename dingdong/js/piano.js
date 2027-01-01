@@ -6,7 +6,7 @@ class Kbd {
   set(r, o) { this.r = r; this.o = o || {}; this.lo = BLK(r[0]) ? r[0] - 1 : r[0]; this.hi = BLK(r[1]) ? r[1] + 1 : r[1]; this.area = null; }
   place(a) { // 화면에 맞춰 건반 자리를 잡는다. 좁은 세로 화면에서 두 손 곡이면 두 줄로 나눈다
     this.area = a; this.keys = []; const count = (x, y) => { let n = 0; for (let m = x; m <= y; m++) if (!BLK(m)) n++; return n; }, whites = count(this.lo, this.hi);
-    const rows = this.o.split && a.w / whites < 46 ? [[60, 67, 'R'], [48, 55, 'L']] : [[this.lo, this.hi, '']]; const gap = rows.length > 1 ? 46 * U : 12, rh = (a.h - gap * (rows.length - 1)) / rows.length;
+    const rows = this.o.split && a.w / whites < 46 ? [[60, Math.max(67, this.hi), 'R'], [48, 55, 'L']] : [[this.lo, this.hi, '']]; const gap = rows.length > 1 ? 46 * U : 12, rh = (a.h - gap * (rows.length - 1)) / rows.length;
     rows.forEach((r, i) => { const n = count(r[0], r[1]), kw = Math.min(a.w / n, 96 * U), h = Math.min(rh, kw * 4.4, 330 * U), x0 = a.x + (a.w - kw * n) / 2, y = a.y + i * (rh + gap) + (rh - h) * (rows.length > 1 ? .5 : 1); let c = 0;
       for (let m = r[0]; m <= r[1]; m++) if (!BLK(m)) this.keys.push({ m, x: x0 + kw * c++, y, w: kw, h, row: r[2] });
       c = 0; for (let m = r[0]; m <= r[1]; m++) { if (BLK(m)) { const w = kw * .62; this.keys.push({ m, b: 1, x: x0 + kw * c - w / 2 + ([1, 6].includes(pc(m)) ? -kw * .06 : [3, 10].includes(pc(m)) ? kw * .06 : 0), y, w, h: h * .6 }); } else c++; } });
@@ -44,8 +44,8 @@ const P2 = {}; function glyph(k) { return P2[k] || (P2[k] = new Path2D(GLYPH[k])
 // 오선. a: 자리, P: 곡, o: {cur, x(t) 만들 기준, names, ...}
 function geo(P, a, o) {
   const bub = o.v === 'bubble', ppb = (P.fast ? 86 : 64) * U * (bub ? 1 : 1) * (o.zoom || 1); if (bub) return { ppb, left: a.x + a.w * .24 };
-  const grand = P.two, rows = grand ? 21.5 : 12.5, sp = Math.min(a.h / rows, 17 * U), body = sp * (grand ? 15 : 4), nh = o.names ? sp * 1.6 : 0, hiN = Math.max(...P.play.flatMap(e => e.n.filter(n => !(grand && n.h === 'L')).map(n => n.dia))), extra = Math.max(0, hiN - 38) * sp / 2;
-  const top = a.y + (a.h - body - nh - extra) / 2 + extra; return { ppb, sp, grand, top, tb: top + sp * 4, bt: top + sp * 11, left: a.x + Math.max(a.w * .26, sp * 7.5) };
+  const grand = P.two, rows = grand ? 22.6 : 12.5, sp = Math.min(a.h / rows, 17 * U), body = sp * (grand ? 15 : 4), nh = o.names ? sp * 1.6 : 0, hiN = Math.max(...P.play.flatMap(e => e.n.filter(n => !(grand && n.h === 'L')).map(n => n.dia))), extra = Math.max(0, hiN - 38) * sp / 2;
+  const top = a.y + (a.h - body - nh - extra) / 2 + extra + (grand ? sp * .7 : 0); return { ppb, sp, grand, top, tb: top + sp * 4, bt: top + sp * 11, left: a.x + Math.max(a.w * .26, sp * 7.5) };
 }
 function noteY(G, n) { return G.grand && n.h === 'L' ? G.bt + 4 * G.sp - (n.dia - 18) * G.sp / 2 : G.clefL ? G.top + 4 * G.sp - (n.dia - 18) * G.sp / 2 : G.tb - (n.dia - 30) * G.sp / 2; }
 function staffLines(a, G, left) {
@@ -68,7 +68,7 @@ function drawSong(P, a, o) {
     P.bars.forEach((b, i) => { if (!i) return; const x = X(b) - G.ppb * .5; g.beginPath(); g.setLineDash([3, 7]); g.moveTo(x, a.y + 8); g.lineTo(x, a.y + a.h - 8); stroke('#e5d8e8', 2); g.setLineDash([]); });
     for (const e of P.ev) for (const n of e.n) { const x = X(e.t); if (x < a.x - 300 || x > a.x + a.w + 60) continue; const st = o.state(e), y = Y(n.m), c = NC[pc(n.m)], w = (n.d * G.ppb) - R * .5, now = st === 'now', r = now ? R * (calm() ? 1.08 : 1.08 + Math.sin(T * 6) * .05) : R;
       g.globalAlpha = st === 'miss' ? .3 : st === 'done' ? .5 : 1; if (n.d >= 1) { rr(x - r * .5, y - r * .42, Math.max(w, r), r * .84, r * .42); fill(shade(c, .45)); } circ(x, y, r); fill(c); stroke(now ? C.ink : n.h === 'L' ? '#2f8fc0' : shade(c, -.2), now ? 3.5 : 2.5);
-      txt(nameOf(n.m), x, y + r * .05, r * (nameOf(n.m).length > 1 ? .68 : 1.02), { c: '#fff' }); if (st === 'done') { g.globalAlpha = 1; icon('check', x + r * .75, y - r * .75, r * .8, C.mint); }
+      txt(nameOf(n.m), x, y + r * .05, r * (nameOf(n.m).length > 1 ? .68 : 1.02), { c: '#fff' }); if (st === 'bad' || st === 'part') { icon(st === 'bad' ? 'x' : 'down', x + r * .75, y - r * .75, r * .75, C.rose); if (o.got && o.got(e)) txt(nameOf(o.got(e)), x, y + r * 1.55, 14 * U, { c: C.rose }); } else if (st === 'done') { g.globalAlpha = 1; icon('check', x + r * .75, y - r * .75, r * .8, C.mint); }
       else if (n.f) { const fx = x, fy = y - r - 10 * U; txt((n.h === 'L' ? '왼 ' : '') + n.f, fx, fy, 15 * U, { c: n.h === 'L' ? '#2f8fc0' : C.ink }); } g.globalAlpha = 1; }
   } else {
     staffLines(a, G); const yEnd = G.grand ? G.bt + 4 * G.sp : G.tb;
@@ -79,7 +79,7 @@ function drawSong(P, a, o) {
       if (now) { rr(x - G.sp * 1.25, G.top - G.sp * 3.4, G.sp * 2.5, yEnd - G.top + G.sp * 6.4, G.sp); g.globalAlpha = .5; fill(C.butter); g.globalAlpha = 1; }
       e.r.forEach(r => restSym(x, G.top + G.sp * 2, G.sp, r.d));
       for (const hnd of ['R', 'L']) { const ns = e.n.filter(n => n.h === hnd); if (!ns.length) continue; const low = G.grand && hnd === 'L' || G.clefL, mid = low ? 22 : 34; ns.sort((p, q) => p.m - q.m); const bm = beam[e.t], avg = bm ? (ns[0].dia + bm.n[0].dia) / 2 : ns.reduce((s, n) => s + n.dia, 0) / ns.length, up = avg < mid;
-        const col = n => st === 'done' ? C.mint : st === 'miss' ? '#c9bccd' : o.color ? NC[pc(n.m)] : C.ink; const ys = ns.map(n => noteY(G, n)), c = col(ns[0]);
+        const col = n => st === 'done' ? C.mint : st === 'bad' ? '#f0355f' : st === 'part' ? C.orange : st === 'miss' ? '#c9bccd' : o.color ? NC[pc(n.m)] : C.ink; const ys = ns.map(n => noteY(G, n)), c = col(ns[0]);
         ns.forEach((n, i) => { ledger(x, ys[i], n, G); head(x, ys[i], G.sp, n.d, col(n)); if (n.acc) txt(n.acc === '#' ? '♯' : '♭', x - G.sp * 1.35, ys[i], G.sp * 1.9, { c: col(n) }); if (n.d === 1.5 || n.d === 3) { circ(x + G.sp * 1.1, ys[i] - G.sp * .25, G.sp * .17); fill(col(n)); } });
         if (ns[0].d < 4) { const sx = x + (up ? 1 : -1) * G.sp * .6, yA = up ? ys[0] : ys[ys.length - 1]; let yB = (up ? ys[ys.length - 1] - G.sp * 3.3 : ys[0] + G.sp * 3.3);
           if (bm) { const oy = noteY(G, bm.n[0]), y2 = up ? Math.min(ys[0], oy) - G.sp * 3.1 : Math.max(ys[0], oy) + G.sp * 3.1; yB = y2; if (bm.t > e.t) { const ox = X(bm.t) + (up ? 1 : -1) * G.sp * .6; g.beginPath(); g.moveTo(sx, y2); g.lineTo(ox, y2); g.strokeStyle = c; g.lineCap = 'butt'; g.lineWidth = G.sp * .5; g.stroke(); } }
@@ -87,6 +87,7 @@ function drawSong(P, a, o) {
           g.beginPath(); g.moveTo(sx, yA); g.lineTo(sx, yB); g.strokeStyle = c; g.lineWidth = Math.max(1.6, G.sp * .13); g.stroke(); }
         if (!o.nofinger && ns.length === 1 && ns[0].f) { const fy = low ? yEnd + G.sp * 1.3 : Math.min(G.top - G.sp * .9, ys[0] - G.sp * (up ? 4.3 : 1.4)); if (!(low && o.names)) txt(ns[0].f, x, fy, 14 * U, { c: '#a58fae' }); }
       }
+      if (st === 'bad' && o.got && o.got(e)) txt(nameOf(o.got(e)), x, G.top - G.sp * 2.1, Math.max(12, 14 * U), { c: '#f0355f' });
       if (o.names) { const ns = e.n.slice().sort((p, q) => q.m - p.m), y = (G.grand ? yEnd + G.sp * 1.6 : Math.max(yEnd + G.sp * 2.5)); ns.forEach((n, i) => txt(nameOf(n.m), x + (ns.length > 1 ? (i - (ns.length - 1) / 2) * -17 * U : 0), y, (ns.length > 1 ? 14 : 17) * U, { c: shade(NC[pc(n.m)], -.18) })); } }
     const cw = G.left - a.x - G.sp * 1.6, q = g.createLinearGradient(a.x, 0, a.x + cw, 0); q.addColorStop(0, '#fffdf8'); q.addColorStop(.86, '#fffdf8'); q.addColorStop(1, 'rgba(255,253,248,0)'); g.fillStyle = q; g.fillRect(a.x, a.y, cw, a.h); staffLines({ x: a.x, w: cw * .88 }, G); clefs(a, G, P.ts);
   }
@@ -97,7 +98,10 @@ function drawSong(P, a, o) {
 // ── 레슨 화면
 class PianoLesson {
   constructor(L, o) { this.L = L; this.o = o || {}; this.acts = L.acts.slice(); this.i = 0; this.good = 0; this.bad = 0; this.kb = null; this.cap = ''; this.held = {}; this.mood = ''; this.moodT = 0; }
-  enter() { this.open(); }
+  enter() { // 처음 한 번은 무엇으로 칠지 고르고, 마이크를 골랐으면 알아서 켠다
+    if (!Store.set.inst && !this.o.plain) { this.act = { draw() { } }; this.midA = this.keyA = { x: 0, y: 0, w: 1, h: 1 }; return go(new Connect(this, 1)); }
+    this.open(); if (Store.set.inst === 'mic' && !Mic.on) Mic.start().then(ok => { if (ok && scene === this) this.resize(); else if (!ok) this.cap = '마이크가 꺼져 있어. 위의 마이크 단추를 눌러 봐!'; });
+  }
   leave() { Object.values(this.held).forEach(h => h.s && h.s.stop()); this.held = {}; if (this.act && this.act.leave) this.act.leave(); }
   get young() { return Store.who === 'a'; }
   open() { const d = this.acts[this.i]; this.act = ACT[d[0]](this, ...d.slice(1)); this.kb = this.act.r ? new Kbd(this.act.r, { split: this.act.split, names: 1 }) : null; this.resize(); this.T0 = T; if (this.act.start) this.act.start(); }
@@ -110,12 +114,12 @@ class PianoLesson {
   resize() { // 자리 나누기
     const land = W > H * 1.05, short = H < 480, tb = this.tb = Math.round((short ? 50 : 58) * (short ? 1 : Math.min(U, 1.3))); this.land = land && short;
     if (this.land) { this.capA = { x: tb * 1.25, y: 4, w: W - tb * 3.9, h: tb - 4 }; } else this.capA = { x: 12, y: tb + 6, w: W - 24, h: clamp(H * .125, 74, 130) * (this.act && this.act.split && W < 560 ? .8 : 1) };
-    const y0 = this.land ? tb + 4 : this.capA.y + this.capA.h + 8, rest = H - y0; let kh = 0; if (this.kb || this.act && this.act.pad) { kh = this.land ? rest * .5 : Math.min(rest * (this.act.split && W < 560 ? .52 : .47), 350 * U); }
+    const y0 = this.land ? tb + 4 : this.capA.y + this.capA.h + 8, rest = H - y0; let kh = 0; if (this.kb || this.act && this.act.pad) { const real = (Mic.on || Midi.on) && this.act.sheet ? .68 : 1; kh = (this.land ? rest * .5 : Math.min(rest * (this.act.split && W < 560 ? .52 : .47), 350 * U)) * real; }
     this.keyA = { x: 16, y: H - kh - 12, w: W - 32, h: kh - 6 }; this.midA = { x: 12, y: y0, w: W - 24, h: H - y0 - (kh ? kh + 24 : 14) };
     if (!this.land && this.midA.h > 430 * U && kh) { const d = (this.midA.h - 430 * U) * .5; this.midA.y += d * .5; this.midA.h -= d; }
     if (this.kb) { this.kb.place(this.keyA); const top = Math.min(...this.kb.keys.filter(k => !k.b).map(k => k.y)); const two = this.kb.keys[0].row, room = top - 24 - (two ? 18 * U : 0) - this.midA.y; this.midA.h = two ? room : Math.max(this.midA.h, Math.min(room, 430 * U)); }
   }
-  update(d) { if (this.moodT > 0) { this.moodT -= d; if (this.moodT <= 0) this.mood = ''; } const m = Mic.poll(); if (m) this.noteOn(m, 'mic'); if (this.act.update) this.act.update(d); }
+  update(d) { if (this.moodT > 0) { this.moodT -= d; if (this.moodT <= 0) this.mood = ''; } for (const e of Mic.poll(this.act.want ? this.act.want() : [this.act.expect ? this.act.expect() : []])) this.hear(e); if (this.act.update) this.act.update(d); }
   draw() {
     g.drawImage(roomBg(this.L.concert ? 's' : 'p'), 0, 0, W, H); const tb = this.tb, b = tb * .78, pad = (tb - b) / 2 + 4, dark = this.L.concert;
     btn('close', pad, pad, b, b, { ic: 'x', fn: () => this.quit() }); btn('say', W - pad - b, pad, b, b, { ic: 'say', c: C.butter, fn: () => this.replay() });
@@ -129,6 +133,11 @@ class PianoLesson {
     this.act.draw(this.midA); if (this.kb) { this.kb.draw(this.act.hint ? this.act.hint() : null, this.act.label || 'none'); const a = this.kb; hit('keys', this.keyA.x - 10, Math.min(...a.keys.map(k => k.y)) - 14, this.keyA.w + 20, H, null, { scroll: 1, quiet: 1 }); }
   }
   replay() { if (this.act.replay) this.act.replay(); else say(this.cap); }
+  // 마이크로 들은 소리 하나. 함께 쳐야 하는 음은 보이는 것을 모두 친 것으로 한다
+  hear(e) {
+    if (this.act.hear) return this.act.hear(e); const ex = this.act.expect ? this.act.expect().filter(m => m != null) : [], seen = ex.filter(m => (e.sees && e.sees[m]) || e.notes.some(q => pc(q) === pc(m)));
+    if (seen.length) seen.forEach(m => this.noteOn(m, 'mic')); else this.noteOn(e.top, 'mic');
+  }
   quit() { go(new Ask('그만하고 나갈까?', '나갈래', () => go(this.o.back ? this.o.back() : new LessonMap('p')), this)); }
   down(p) { if (this.act.down && this.act.down(p)) return; this.slide(p, 1); }
   slide(p, first) { if (!this.kb) return; const m = this.kb.at(p.x, p.y), h = this.held[p.id]; if (m == null) return; if (h && h.m === m) return; if (!first && !h) return; if (h) this.noteOff(h.m, 'touch', p.id); this.held[p.id] = { m, s: this.act.quietKeys ? null : playNote(m, .85) }; this.noteOn(m, 'touch'); }
@@ -212,7 +221,7 @@ const ACT = {
     let i = 0, when = {}, ok = 0; const need = () => list[Math.min(i, list.length - 1)], lim = .9; // 작은 손은 살짝 엇갈려도 괜찮다
     const chk = () => { if (ok) return; if (need().every(m => T - (when[m] == null ? -9 : when[m]) < lim)) { ok = 1; S.good++; sfx('good'); S.cheer(1); need().forEach(m => S.kb.light(m, C.mint, .8)); when = {}; setTimeout(() => { ok = 0; i++; if (i >= list.length) S.next(); }, 950); } };
     return { r, label: 'all', expect: need, start() { S.tell(text); }, hint() { const h = {}, f = need().length === 3 ? [1, 3, 5] : [1, 3], c = Store.who === 'b'; need().forEach((m, k) => { h[m] = c && need().length === 3 ? ({ '60,64,67': [1, 3, 5], '60,65,69': [1, 3, 5], '59,62,67': [1, 2, 5] }[need().join()] || f)[k] : pc(m) === 0 ? 1 : pc(m) === 2 ? 2 : pc(m) === 4 ? 3 : pc(m) === 5 ? 4 : 5; }); return h; },
-      update() { if (Mic.on && !ok && Mic.chord(need()).every(Boolean)) { need().forEach(m => { when[m] = T; }); chk(); } }, note(m, from) { if (need().includes(m)) { when[m] = T; if (from === 'mic') when[m] = T + 1.2; S.kb.light(m, null, .5); chk(); } else { S.bad += .2; S.kb.light(m, '#d9ccd9', .4); } },
+      note(m, from) { if (need().includes(m)) { when[m] = T; if (from === 'mic') when[m] = T + .8; S.kb.light(m, null, .5); chk(); } else { S.bad += .2; S.kb.light(m, '#d9ccd9', .4); } },
       draw(a) { rr(a.x, a.y, a.w, a.h, 24); fill('#fffdf8'); const q = need(), R = Math.min(a.h * .15, 40 * U); q.forEach((m, k) => { const y = a.y + a.h / 2 + ((q.length - 1) / 2 - k) * R * 1.75, on = T - (when[m] == null ? -9 : when[m]) < lim || ok; circ(a.x + a.w / 2, y, R * (on ? 1.1 : 1)); fill(NC[pc(m)]); if (on) stroke(C.ink, 3); txt(nameOf(m), a.x + a.w / 2, y, R * 1.05, { c: '#fff' }); }); rr(a.x + a.w / 2 - R * 1.5, a.y + a.h / 2 - R * 1.75 * q.length / 2 - R * .15, R * 3, R * 1.75 * q.length + R * .3, R * 1.3); stroke('#eadfea', 4); dots(a, list.length, i + ok); } };
   },
 
@@ -232,40 +241,3 @@ const ACT = {
 function dots(a, n, i) { const r = 5 * U, gp = r * 3.4; for (let k = 0; k < n; k++) { circ(a.x + a.w / 2 + (k - (n - 1) / 2) * gp, a.y + a.h - r * 2.6, r); fill(k < i ? C.mint : '#e6dae8'); } }
 function noteIcon(n, x, y, s) { if (n.rest) { restSym(x, y, s * .55, 1); return; } const sp = s * .62; head(x, y + s * .5, sp, n.d, C.ink); if (n.d < 4) { g.beginPath(); g.moveTo(x + sp * .6, y + s * .45); g.lineTo(x + sp * .6, y - s * 1); stroke(C.ink, 2); if (n.d === .5) { g.beginPath(); g.moveTo(x + sp * .6, y - s); g.quadraticCurveTo(x + sp * .7, y - s * .5, x + sp * 1.5, y - s * .2); stroke(C.ink, 2); } } if (n.d === 1.5 || n.d === 3) { circ(x + sp * 1.2, y + s * .4, 2.2); fill(C.ink); } }
 function drumPic(x, y, R) { const w = R * 1.35, h = R * .62; g.beginPath(); g.moveTo(x - w, y - h * .5); g.lineTo(x - w * .92, y + h * .7); g.bezierCurveTo(x - w * .6, y + h * 1.35, x + w * .6, y + h * 1.35, x + w * .92, y + h * .7); g.lineTo(x + w, y - h * .5); g.closePath(); fill(C.rose); stroke(C.ink, 4); for (let i = -2; i < 3; i++) { g.beginPath(); g.moveTo(x + i * w * .36 - w * .12, y + h * .08 - Math.abs(i) * h * .1); g.lineTo(x + i * w * .34, y + h * 1.05 - Math.abs(i) * h * .12); g.lineTo(x + i * w * .36 + w * .12, y + h * .08 - Math.abs(i) * h * .1); stroke(C.butter, 5); } ell(x, y - h * .5, w, h * .62); fill('#fffdf8'); stroke(C.ink, 4); ell(x, y - h * .5, w * .86, h * .48); stroke('#ffc9d6', 4); icon('star', x, y - h * .5, R * .5, C.gold); }
-
-// ── 노래 활동: 먼저 기다려 주기(맞는 음을 칠 때까지 멈춤), 그다음 반주와 함께
-function songAct(S, id, o) {
-  const P = parseSong(id), N = P.play.length; let mode = 'wait', i = 0, pos = P.play[0].t - .2, got = {}, miss = 0, idle = 0, t0 = 0, state = {}, last = 0, hits0 = 0, spd = S.young ? .8 : .85, chordT = {}, ended = 0; const r = o.r || [Math.min(P.lo, P.lo >= 60 && P.hi <= 67 ? 60 : P.lo), Math.max(P.hi, P.lo >= 60 && P.hi <= 67 && P.lo < 66 ? (P.hi <= 64 ? 64 : 67) : P.hi)];
-  const spb = () => 60 / (P.bpm * spd), cur = () => P.play[i], reset = () => { i = 0; got = {}; miss = 0; state = {}; ended = 0; };
-  const A = {
-    r, split: P.split, label: o.names || o.v === 'bubble' ? 'all' : 'do', expect: () => mode === 'wait' && cur() ? cur().n.filter(n => !got[n.m]).map(n => n.m) : mode === 'tempo' ? P.play.filter(e => !state[e.t] && Math.abs(e.t - pos) < .2).flatMap(e => e.n.map(n => n.m)) : [],
-    start() { reset(); mode = 'wait'; pos = P.play[0].t - .2; S.tell(o.again ? '한 번 더! 이번엔 더 부드럽게.' : o.stage ? P.t + '! 준비되면 시작해 봐.' : P.t + '! 반짝이는 음부터 천천히 쳐 봐.'); }, replay() { this.demo(); }, leave() { mode = 'off'; },
-    demo() { hush(); reset(); mode = 'demo'; t0 = T + .5; last = -1; S.cap = '잘 들어 봐!'; }, tempo() { if (Mic.on) { reset(); mode = 'wait'; S.cap = '한 번 더 쳐 보자!'; o.tempo = 0; return; } hush(); reset(); mode = 'tempo'; t0 = T + .4 + P.ts * spb(); last = -P.ts - .01; hits0 = 0; S.cap = '반주에 맞춰 같이 가 보자!'; },
-    hint() { if (mode !== 'wait' || !cur()) return mode === 'tempo' ? null : null; if (!(S.young || miss >= 2 || idle > 4 || i < 1 || (P.split && miss >= 1))) return null; if (S.young && o.v === 'staff' && miss < 1 && idle < 2.5 && i > 0) return null; const h = {}; cur().n.forEach(n => { if (!got[n.m]) h[n.m] = n.f || true; }); return h; },
-    note(m, from) {
-      if (mode === 'wait' && cur()) { const e = cur(), n = e.n.find(a => a.m === m); idle = 0;
-        if (n) { if (from === 'mic' && e.n.length > 1) e.n.forEach(a => { got[a.m] = 1; }); else got[m] = 1; S.kb.light(m); if (e.n.every(a => got[a.m])) { S.good += miss ? .5 : 1; miss = 0; state[e.t] = 'done'; if (!Mic.on) this.acc(e); got = {}; i++; if (i >= N) this.end(); } }
-        else { S.bad += .5; miss++; S.miss(e.n[0].m); S.kb.light(m, '#d9ccd9', .4); if (miss === 3) S.cap = '괜찮아! 반짝이는 건반을 천천히 봐.'; } }
-      else if (mode === 'tempo') { const w = Math.max(.4, .3 / spb()); let b = null; for (const e of P.play) if (!state[e.t] && e.n.some(a => a.m === m && !(chordT[e.t] || {})[m]) && Math.abs(e.t - pos) < w && (!b || Math.abs(e.t - pos) < Math.abs(b.t - pos))) b = e; if (b) { const c = chordT[b.t] = chordT[b.t] || {}; c[m] = 1; S.kb.light(m); if (b.n.every(a => c[a.m])) { state[b.t] = 'done'; hits0++; S.good++; if (hits0 % 4 === 0) S.cheer(1); } } else S.kb.light(m, '#d9ccd9', .25); }
-    },
-    acc(e) { const nx = P.play[P.play.indexOf(e) + 1], until = nx ? nx.t : P.total; for (let t = Math.ceil(e.t - 1e-6); t < until; t++) { const list = accomp(P, t), dl = (t - e.t) * 60 / P.bpm; list.forEach(q => playNote(q[0], q[1], .7, dl)); } },
-    end() { if (ended) return; ended = 1; sfx(o.stage ? 'fan' : 'star'); if (o.stage) sfx('crowd'); S.cheer(1); party(o.stage ? 70 : 26); if (mode === 'wait' && o.tempo && !Mic.on) { S.cap = '잘했어! 이번엔 반주랑 같이 쳐 볼까?'; mode = 'ask'; } else { S.cap = mode === 'tempo' ? N && hits0 / N > .6 ? '와, 박자가 딱딱 맞았어!' : '끝까지 쳤어! 정말 잘했어.' : pick(['끝까지 쳤어! 멋지다!', '와, 예쁜 연주였어!', '최고야! 노래가 됐어!']); mode = 'done'; } },
-    update(d) {
-      idle += d; if (mode === 'wait') { if (cur()) pos = lerp(pos, cur().t, 1 - Math.pow(.002, d)); if (Mic.on && cur() && cur().n.length > 1 && T - lastOwn > .4 && Mic.chord(cur().n.map(n => n.m)).every(Boolean)) this.note(cur().n[0].m, 'mic'); }
-      else if (mode === 'demo' || mode === 'tempo') { const b = (T - t0) / spb(); for (const e of P.ev) if (e.t > last && e.t <= b && mode === 'demo') e.n.forEach(n => { playNote(n.m, .75, n.d * spb() * .95); lastOwn = T; S.kb.light(n.m, null, Math.min(.6, n.d * spb() * .8)); state[e.t] = 'done'; });
-        for (let k = Math.ceil(last - 1e-6); k <= b; k++) if (k > last) { if (k < 0) sfx('tick'); else if (k < P.total) accomp(P, k).forEach(q => playNote(q[0], q[1], spb() * 1.1)); } last = b; pos = b;
-        if (mode === 'tempo') for (const e of P.play) if (!state[e.t] && b - e.t > Math.max(.45, .32 / spb())) state[e.t] = 'miss';
-        if (b > P.total + .2) { if (mode === 'demo') { this.startAgain(); } else { S.bad += (N - hits0) * .15; this.end(); } } }
-    },
-    startAgain() { reset(); mode = 'wait'; pos = P.play[0].t - .2; S.cap = '이제 네 차례야! 천천히 쳐 봐.'; },
-    draw(a) {
-      const s = 44 * Math.min(U, 1.3), bar = S.land ? 0 : s + 12, na = { x: a.x, y: a.y, w: a.w, h: a.h - bar }; if (S.land) { na.w -= s + 12; }
-      drawSong(P, na, { v: o.v, names: o.names, color: o.color, pos: mode === 'done' || mode === 'ask' ? Math.max(0, pos) : pos, bar: mode === 'tempo' || mode === 'demo', state: e => state[e.t] || (mode === 'wait' && e === cur() ? 'now' : '') });
-      if (mode === 'tempo' && pos < 0) { const k = Math.max(1, P.ts + Math.floor(pos) + 1); circ(na.x + na.w / 2, na.y + na.h / 2, 46 * U); fill(C.rose); txt(k, na.x + na.w / 2, na.y + na.h / 2, 52 * U, { c: '#fff' }); }
-      if (mode === 'ask' || mode === 'done') { g.globalAlpha = .82; rr(na.x, na.y, na.w, na.h, 20); fill('#fffdf8'); g.globalAlpha = 1; const bh = clamp(na.h * .3, 46, 72 * U), bw = Math.min(na.w * .8, 290 * U), cx = na.x + na.w / 2, cy = na.y + na.h / 2; if (mode === 'ask') { btn('with', cx - bw / 2, cy - bh - 8, bw, bh, { ic: 'drum', t: '반주랑 같이!', c: C.gold, pulse: 1, fn: () => this.tempo() }); btn('go', cx - bw / 2, cy + 8, bw, bh, { ic: 'next', t: '다음으로', fn: () => S.next() }); } else { btn('go', cx - bw / 2, cy - bh - 8, bw, bh, { ic: 'next', t: '다음', c: C.mint, ink: '#fff', pulse: 1, fn: () => S.next() }); btn('redo', cx - bw / 2, cy + 8, bw, bh, { ic: 'redo', t: '다시 칠래', fn: () => { mode = 'wait'; this.startAgain(); } }); } }
-      const items = [['listen', 'ear2', () => this.demo()], ['again', 'redo', () => { hush(); this.startAgain(); }], ['skip', 'next', () => { hush(); S.next(); }]];
-      if (mode !== 'ask' && mode !== 'done') items.forEach((q, k) => { const x = S.land ? a.x + a.w - s : a.x + a.w / 2 + (k - 1) * (s * 1.9) - s * .75, y = S.land ? a.y + k * (Math.min(s + 6, (a.h - s) / 2)) : a.y + a.h - s - 2, w = S.land ? s : s * 1.5; btn(q[0], x, y, w, Math.min(s, S.land ? (a.h - 12) / 3 : s), { ic: q[1] === 'ear2' ? 'say' : q[1], c: k === 0 ? C.butter : '#fff', r: 16, fn: q[2], is: s * .46 }); });
-      if (!S.land && S.midA.h > 330 && !P.two) txt(P.t, na.x + na.w / 2, na.y + 17 * U, 15 * U, { c: '#a58fae' });
-    }
-  }; return A;
-}

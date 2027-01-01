@@ -64,6 +64,7 @@ function pencil(x, y, len, c) { g.save(); g.translate(x, y); const w = len * .2;
 function icon(k, x, y, s, c) {
   g.save(); g.translate(x, y); const w = s * .12, L = (a, close) => { poly(a.map(p => [p[0] * s, p[1] * s]), close); };
   switch (k) {
+    case 'shade': { circ(0, 0, s * .36); const gd = g.createLinearGradient(-s * .3, -s * .3, s * .3, s * .3); gd.addColorStop(0, '#fff'); gd.addColorStop(.35, '#d9cfe6'); gd.addColorStop(1, '#4a3566'); g.fillStyle = gd; g.fill(); circ(0, 0, s * .36); stroke(c, w * .8); break; }
     case 'next': L([[-.22, -.36], [.36, 0], [-.22, .36]], 1); fill(c); stroke(c, w); break;
     case 'back': L([[.16, -.34], [-.2, 0], [.16, .34]]); stroke(c, w * 1.5); break;
     case 'x': L([[-.28, -.28], [.28, .28]]); stroke(c, w * 1.4); L([[.28, -.28], [-.28, .28]]); stroke(c, w * 1.4); break;
@@ -93,6 +94,7 @@ function icon(k, x, y, s, c) {
     case 'ear': L([[-.4, -.2], [0, .2], [.4, -.2]]); stroke(c, w); break;
     case 'stage': g.beginPath(); g.moveTo(-s * .44, -s * .38); g.lineTo(s * .44, -s * .38); g.lineTo(s * .44, s * .3); g.quadraticCurveTo(s * .2, s * .1, s * .2, -s * .2); g.lineTo(-s * .2, -s * .2); g.quadraticCurveTo(-s * .2, s * .1, -s * .44, s * .3); g.closePath(); fill(C.rose); stroke(c, w * .6); L([[-.46, .4], [.46, .4]]); stroke(c, w); break;
     case 'dice': rr(-s * .36, -s * .36, s * .72, s * .72, s * .14); fill('#fff'); stroke(c, w * .8); for (const p of [[-.16, -.16], [.16, .16], [0, 0], [.16, -.16], [-.16, .16]]) { circ(p[0] * s, p[1] * s, s * .06); fill(c); } break;
+    case 'up': L([[-.34, .16], [0, -.2], [.34, .16]]); stroke(c, w * 1.4); break;
     case 'down': L([[-.34, -.16], [0, .2], [.34, -.16]]); stroke(c, w * 1.4); break;
   }
   g.restore();
@@ -113,7 +115,7 @@ function world(w, h, hy) {
   g.globalAlpha = .55; ['#ff8fab', '#ffb36b', '#ffe08a', '#a5e3b5', '#9ed8f2'].forEach((c, i) => { g.beginPath(); g.arc(w * .5, hy + m * .12, m * (.62 - i * .05), Math.PI, 0); g.strokeStyle = c; g.lineWidth = m * .051; g.lineCap = 'butt'; g.stroke(); }); g.globalAlpha = 1;
   const hill = (y, a, c) => { g.beginPath(); g.moveTo(0, h); g.lineTo(0, y); g.bezierCurveTo(w * .25, y - a, w * .35, y + a * .6, w * .55, y - a * .2); g.bezierCurveTo(w * .75, y - a, w * .9, y + a * .4, w, y - a * .5); g.lineTo(w, h); g.closePath(); fill(c); };
   hill(hy, m * .07, '#bfe8b0'); const tc = ['#ff6b7a', '#3fb2e8', '#f7c52b', '#e67fd0', '#58c877', '#8088f5', '#ff9f43'];
-  for (let i = 0; i < 9; i++) { const x = w * (.03 + i * .118); if (Math.abs(x - w * .5) < m * .1) continue; crayonTree(x, hy + m * .03 + (i % 2) * m * .015, m * (.13 + (i * 37 % 5) * .016), tc[i % 7]); }
+  for (let i = 0; i < 9; i++) { const x = w * (.03 + i * .118); if (Math.abs(x - w * .5) < m * .1 || (h > w && (Math.abs(x - w * .27) < w * .09 || Math.abs(x - w * .74) < w * .09))) continue; crayonTree(x, hy + m * .03 + (i % 2) * m * .015, m * (.13 + (i * 37 % 5) * .016), tc[i % 7]); }
   hill(hy + m * .05, m * .03, C.grass);
   const q = g.createLinearGradient(0, hy, 0, h); q.addColorStop(0, 'rgba(111,191,99,0)'); q.addColorStop(1, 'rgba(80,165,84,.55)'); g.fillStyle = q; g.fillRect(0, hy, w, h - hy);
   // 건반 길

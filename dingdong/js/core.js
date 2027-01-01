@@ -83,8 +83,8 @@ function btn(id, x, y, w, h, o) {
   if (o.off) g.globalAlpha *= .4;
   if (!o.flat) { rr(0, d, w, h, r); fill(o.d || shade(c, -.22)); }
   rr(0, 0, w, h, r); fill(c); if (o.ring) stroke(o.ring, 4);
-  if (o.ic) { const s = o.is || Math.min(w, h) * .52; icon(o.ic, o.t ? (o.col ? w / 2 : h * .55) : w / 2, o.t && o.col ? h * .4 : h / 2, s, o.ink || C.ink); }
-  if (o.t) { const z = o.z || h * .4; if (o.col) txt(o.t, w / 2, h * .82, z, { c: o.ink, max: w - 6, rows: 1 }); else txt(o.t, o.ic ? h * .55 + Math.min(w, h) * .3 + (w - h * .85 - Math.min(w, h) * .3) / 2 : w / 2, h / 2 + z * .04, z, { c: o.ink, max: o.ic ? w - h * 1.05 : w - h * .4, rows: o.rows || 1 }); }
+  const ih = o.t && !o.col ? Math.min(h, w * .36) : h; if (o.ic) { const s = o.is || Math.min(w, ih) * .52; icon(o.ic, o.t ? (o.col ? w / 2 : ih * .55) : w / 2, o.t && o.col ? h * .4 : h / 2, s, o.ink || C.ink); }
+  if (o.t) { const z = o.z || h * .4; if (o.col) txt(o.t, w / 2, h * .82, z, { c: o.ink, max: w - 6, rows: 1 }); else txt(o.t, o.ic ? ih * .85 + (w - ih * 1.15) / 2 : w / 2, h / 2 + z * .04, z, { c: o.ink, max: o.ic ? w - ih * 1.1 : w - h * .4, rows: o.rows || 1 }); }
   if (o.draw) o.draw(w, h);
   g.restore();
   if (!o.off) hit(id, x, y, w, h + d, o.fn, o);
@@ -144,9 +144,9 @@ function say(s, then) {
 }
 
 // ── 저장: 이 기기. Claude 안에서 열면 본인만 보는 곳에도 진도를 남겨 다른 기기와 이어진다
-const blank = () => ({ a: { t: 0, p: {}, d: {}, miss: {}, days: {} }, b: { t: 0, p: {}, d: {}, miss: {}, days: {} } });
+const blank = () => ({ a: { t: 0, p: {}, d: {}, s: {}, miss: {}, days: {} }, b: { t: 0, p: {}, d: {}, s: {}, miss: {}, days: {} } });
 const Store = {
-  prof: blank(), who: 'a', set: { voice: true, open: false, label: true, tempo: 1 }, art: [], doc: null,
+  prof: blank(), who: 'a', set: { voice: true, open: false, label: true, tempo: 1, inst: '' }, art: [], doc: null,
   load() {
     try { const s = JSON.parse(localStorage.getItem('dingdong1') || 'null'); if (s) { for (const k of ['a', 'b']) Object.assign(this.prof[k], s.prof[k]); Object.assign(this.set, s.set); this.who = s.who || 'a'; } } catch (e) { }
     try { this.art = JSON.parse(localStorage.getItem('dingdongArt') || '[]'); } catch (e) { this.art = []; }
@@ -159,7 +159,7 @@ const Store = {
   addArt(a) { this.art.unshift(a); while (this.art.length > 40) this.art.pop(); this.saveArt(); },
   saveArt() { for (let n = 0; n < 12; n++) { try { localStorage.setItem('dingdongArt', JSON.stringify(this.art)); return true; } catch (e) { if (this.art.length < 2) return false; this.art.pop(); } } return false; },
   // t는 진도를 처음으로 돌린 때. 더 늦게 돌린 쪽을 따른다
-  merge(o) { for (const k of ['a', 'b']) { const q = o && o[k], t = q && q.t || 0; if (!q || t < this.prof[k].t) continue; if (t > this.prof[k].t) { this.prof[k] = blank().a; this.prof[k].t = t; } for (const f of ['p', 'd', 'days', 'miss']) { const from = q[f] || {}, to = this.prof[k][f]; for (const i in from) if (typeof from[i] === 'number') to[i] = Math.max(to[i] || 0, from[i]); } } },
+  merge(o) { for (const k of ['a', 'b']) { const q = o && o[k], t = q && q.t || 0; if (!q || t < this.prof[k].t) continue; if (t > this.prof[k].t) { this.prof[k] = blank().a; this.prof[k].t = t; } for (const f of ['p', 'd', 's', 'days', 'miss']) { const from = q[f] || {}, to = this.prof[k][f]; for (const i in from) if (typeof from[i] === 'number') to[i] = Math.max(to[i] || 0, from[i]); } } },
   async link() {
     try {
       if (!window.claude || !claude.use) return;

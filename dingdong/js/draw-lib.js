@@ -39,5 +39,5 @@ function alphaOf(c, w, h) { const d = c.getImageData(0, 0, w, h).data, a = new U
 // 다 그린 본보기 그림
 function thumb(L, size) {
   const z = size || 300, key = '_t' + z; if (L[key]) return L[key]; const a = mkCanvas(z, z), c = a.getContext('2d', { willReadFrequently: true }), k = z / 100, lines = allLines(L); inkLines(c, lines, k, INK, 1.5); const wall = alphaOf(c, z, z), b = mkCanvas(z, z), d = b.getContext('2d'), im = d.createImageData(z, z); L.leak = [];
-  (L.fill || '').split(' ').filter(Boolean).forEach(s => { const q = s.split(','), n = flood(wall, z, z, q[0] * k, q[1] * k, im.data, rgbOf(q[2]), z > 400 ? 3 : 1); if (n > z * z * .42 || !n) L.leak.push(s + ' ' + n); }); d.putImageData(im, 0, 0); d.drawImage(a, 0, 0); return L[key] = b;
+  (L.fill || '').split(' ').filter(Boolean).forEach(s => { const q = s.split(','), n = flood(wall, z, z, q[0] * k, q[1] * k, im.data, rgbOf(q[2]), z > 400 ? 3 : 1); if (n > z * z * .42 || !n) L.leak.push(s + ' ' + n); }); d.putImageData(im, 0, 0); if (L.shade) d.drawImage(shadeUpTo(L, L.shade.length), 0, 0, z, z); d.drawImage(a, 0, 0); return L[key] = b;
 }

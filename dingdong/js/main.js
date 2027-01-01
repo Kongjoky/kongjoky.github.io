@@ -9,13 +9,17 @@ for (const k of ['touchstart', 'touchmove', 'touchend', 'gesturestart', 'context
 window.addEventListener('resize', resize); window.addEventListener('orientationchange', () => setTimeout(resize, 250));
 // 컴퓨터 자판으로도 칠 수 있다: A S D F G H J K가 흰건반, W E T Y U가 까만 건반
 const KEYS = { a: 60, w: 61, s: 62, e: 63, d: 64, f: 65, t: 66, g: 67, y: 68, h: 69, u: 70, j: 71, k: 72 };
+// Tab으로 단추를 옮겨 다니고 Enter로 누른다
+let focusAt = null; const spots = () => hits.filter(h => h.fn && !h.quiet).sort((a, b) => a.y - b.y || a.x - b.x);
+window.addEventListener('keydown', e => { if (e.key === 'Tab') { const L = spots(); if (!L.length) return; e.preventDefault(); wake(); let i = focusAt ? L.findIndex(h => h.id === focusAt) : -1; i = i < 0 ? (e.shiftKey ? L.length - 1 : 0) : (i + (e.shiftKey ? L.length - 1 : 1)) % L.length; focusAt = L[i].id; } else if (e.key === 'Enter' && focusAt && !e.repeat) { const h = spots().find(q => q.id === focusAt); if (h) { e.preventDefault(); wake(); sfx('tap'); h.fn({ x: h.x + h.w / 2, y: h.y + h.h / 2 }); } } });
+window.addEventListener('pointerdown', () => { focusAt = null; }, true);
 window.addEventListener('keydown', e => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const m = KEYS[(e.key || '').toLowerCase()]; if (m) { wake(); keyIn(m, 'kbd'); } });
 window.addEventListener('keyup', e => { const m = KEYS[(e.key || '').toLowerCase()]; if (m) keyOut(m, 'kbd'); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { hush(); if (Mic.on) Mic.stop(); if (AC) AC.suspend(); } else if (AC) AC.resume(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { hush(); if (Mic.on) Mic.stop(); if (AC) AC.suspend(); } else { if (AC) AC.resume(); if (Store.set.inst === 'mic' && !Mic.on && scene instanceof PianoLesson && !scene.o.plain) Mic.start(); } });
 // 공개 주소로 열었을 때만: 설치 단추와 인터넷 없이 열기
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; }); window.addEventListener('appinstalled', () => { installer = null; });
 try { if (document.querySelector('link[rel=manifest]') && navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (e) { }
 try { if (window.speechSynthesis) { findVoice(); speechSynthesis.onvoiceschanged = findVoice; } } catch (e) { }
-function loop(t) { requestAnimationFrame(loop); try { frame(t); } catch (e) { errors.push(String(e && e.stack || e)); if (errors.length < 4) console.error(e); } }
+function loop(t) { requestAnimationFrame(loop); try { frame(t); if (focusAt) { const h = spots().find(q => q.id === focusAt); if (h) { rr(h.x - 4, h.y - 4, h.w + 8, h.h + 8, 16); stroke('#1b6fd6', 4); } } } catch (e) { errors.push(String(e && e.stack || e)); if (errors.length < 4) console.error(e); } }
 Store.load(); Store.link(); resize(); go(new Title()); requestAnimationFrame(loop);
 try { document.fonts.load('20px Jua', '딩동쓱싹').then(() => { bgCache = {}; }); } catch (e) { }

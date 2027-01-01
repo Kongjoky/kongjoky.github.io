@@ -81,47 +81,24 @@ function detectPitch(buf, sr) {
   for (const t of peaks) if (nsdf[t] >= max * .9) { const a = nsdf[t - 1], b = nsdf[t], c = nsdf[t + 1], d = (a - c) / (2 * (a - 2 * b + c) || 1); return { f: sr / (t + d), clarity: b, rms }; }
   return { f: 0, clarity: 0, rms };
 }
-// 여러 음을 한꺼번에 친 것을 확인한다: 기대하는 음마다 그 자리의 소리가 이웃보다 뚜렷한지 본다
-function hasNotes(buf, sr, list) {
-  const n = buf.length, pow = f => { const w = TAU * f / sr, k = 2 * Math.cos(w); let a = 0, b = 0; for (let i = 0; i < n; i++) { const h = .5 - .5 * Math.cos(TAU * i / n), y = buf[i] * h + k * a - b; b = a; a = y; } return Math.sqrt(Math.max(0, a * a + b * b - k * a * b)) / n; };
-  let rms = 0; for (let i = 0; i < n; i++) rms += buf[i] * buf[i]; rms = Math.sqrt(rms / n); if (rms < .004) return list.map(() => false);
-  return list.map(m => { const p = pow(hz(m)), side = Math.max(pow(hz(m - 1)), pow(hz(m + 1))); return p > rms * .035 && p > side * 1.25; });
-}
-// 소리 조각을 차례로 받아 새로 친 음을 알려 준다
-class NoteTracker {
-  constructor() { this.env = []; this.wait = 0; this.cand = 0; this.count = 0; this.last = 0; this.lastT = -9; this.sh = 0; this.shN = 0; }
-  feed(buf, sr, t) {
-    const m = Math.floor(sr * .012); let e = 0; for (let i = buf.length - m; i < buf.length; i++) e += buf[i] * buf[i]; e = Math.sqrt(e / m);
-    const past = this.env.filter(a => t - a.t < .14 && t - a.t > .01), low = past.length ? Math.min(...past.map(a => a.e)) : e; this.env.push({ t, e }); while (this.env.length && t - this.env[0].t > .3) this.env.shift();
-    if (e > .008 && e > low * 1.5 && t - this.lastT > .09 && !this.wait) { this.wait = t; this.cand = 0; this.count = 0; }
-    const need = Math.min(buf.length, Math.floor(sr * .046)), p = detectPitch(buf.subarray(buf.length - need), sr), midi = p.clarity > .8 && p.rms > .006 ? Math.round(69 + 12 * Math.log2(p.f / 440)) : 0;
-    if (this.wait && t - this.wait > .04) {
-      if (midi && midi === this.cand) this.count++; else { this.cand = midi; this.count = midi ? 1 : 0; }
-      if (this.count >= 2) { this.wait = 0; this.last = midi; this.lastT = t; this.sh = midi; this.shN = 0; return midi; }
-      if (t - this.wait > .4) this.wait = 0;
-    } else if (!this.wait && midi && midi !== this.last) { if (midi === this.sh) this.shN++; else { this.sh = midi; this.shN = 1; } if (this.shN >= 5 && p.clarity > .92 && Math.abs(midi - this.last) % 12) { this.last = midi; this.lastT = t; this.shN = 0; return midi; } }
-    return 0;
-  }
-}
 const Mic = {
-  on: false, level: 0, why: '', an: null, trk: null, buf: null,
+  on: false, level: 0, why: '', an: null, ear: null, buf: null, heardT: -9,
   async start() {
     this.why = '';
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw { name: 'NotFoundError' };
       try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch (e) { }
       this.st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-      wake(); this.src = AC.createMediaStreamSource(this.st); this.an = AC.createAnalyser(); this.an.fftSize = 4096; this.src.connect(this.an); this.buf = new Float32Array(4096); this.trk = new NoteTracker(); this.on = true; return true;
+      wake(); this.src = AC.createMediaStreamSource(this.st); this.an = AC.createAnalyser(); this.an.fftSize = 8192; this.an.smoothingTimeConstant = 0; this.src.connect(this.an); this.buf = new Float32Array(8192); this.ear = new Ear(); this.ear.tune = this.tune || 0; this.on = true; return true;
     } catch (e) { this.why = e && e.name === 'NotFoundError' ? 'none' : 'deny'; this.stop(); return false; }
   },
   stop() { this.on = false; try { this.st && this.st.getTracks().forEach(t => t.stop()); this.src && this.src.disconnect(); } catch (e) { } this.st = this.src = this.an = null; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { } },
-  // 앱이 말하거나 소리를 낼 때는 듣지 않는다
-  poll() {
-    if (!this.on || !this.an) return 0; this.an.getFloatTimeDomainData(this.buf); let e = 0; for (let i = 2048; i < 4096; i++) e += this.buf[i] * this.buf[i]; this.level = Math.sqrt(e / 2048);
-    if (talking || T - talkEnd < .25 || T - lastOwn < .35) { this.trk = new NoteTracker(); return 0; }
-    return this.trk.feed(this.buf, AC.sampleRate, T);
-  },
-  chord(list) { return this.on && !talking && T - lastOwn > .35 ? hasNotes(this.buf, AC.sampleRate, list) : list.map(() => false); }
+  // 새로 들은 음들. 앱이 말하거나 소리를 낼 때는 듣지 않는다. want: 악보가 기다리는 음들
+  poll(want) {
+    if (!this.on || !this.an) return []; this.an.getFloatTimeDomainData(this.buf); const E = this.ear, t = AC.currentTime; E.want = want || [];
+    if (talking || T - talkEnd < .2 || T - lastOwn < .3) { E.t = t; E.on = E.hit = null; E.prev = []; E.flux = []; this.level *= .8; return []; }
+    const r = E.feed(this.buf, AC.sampleRate, t); this.level = E.level; if (r.length) { this.heardT = T; this.tune = E.tune; } return r;
+  }
 };
 const Midi = {
   on: false, why: '', names: [],

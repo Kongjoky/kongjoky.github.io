@@ -64,8 +64,16 @@ function parseSong(id) {
   const list = Object.values(ev).sort((a, b) => a.t - b.t); list.forEach(e => { e.d = Math.min(...e.n.concat(e.r).map(a => a.d)); });
   // 도레미파솔 자리 밖으로 손가락이 겹치는 화음은 1-3-5로
   list.forEach(e => { const R = e.n.filter(a => a.h === 'R'); if (R.length === 3) R.sort((a, b) => a.m - b.m).forEach((a, i) => a.f = [1, 3, 5][i]); });
+  autoFinger(list);
   const all = list.flatMap(e => e.n), chords = S.c.trim().split(/\s+/); if (chords.length !== bars.length) throw new Error(id + ' 화음 수 ' + chords.length + ' 마디 수 ' + bars.length);
   return S.P = { id, t: S.t, by: S.by, bpm: S.bpm, ts: S.ts, ev: list, bars, total, chords, lo: Math.min(...all.map(a => a.m)), hi: Math.max(...all.map(a => a.m)), two: all.some(a => a.h === 'L'), fast: all.some(a => a.d < 1 || a.d === 1.5), split: S.split, play: list.filter(e => e.n.length) };
+}
+// 손가락 번호가 없는 음에 오른손 번호를 붙인다: 손을 덜 옮기고 덜 벌리는 길을 고른다
+function autoFinger(list) {
+  const R = list.map(e => e.n.filter(n => n.h === 'R')).filter(n => n.length === 1).map(n => n[0]); if (!R.length || R.every(n => n.f)) return; const B = m => [1, 3, 6, 8, 10].includes(m % 12) ? 1 : 0;
+  const step = (a, f, b, g) => { const d = b - a, k = g - f; if (!d) return k ? 3 : 0; if (d * k > 0) { const w = Math.abs(d) - Math.abs(k) * 1.8; return w > 0 ? w * .8 + (w > 3.5 ? 4 : 0) : -w * .9; } if (d > 0 && g === 1 && f > 1 && f < 5 && !B(b)) return 2.3 + Math.abs(d - 1.5) * .7; if (d < 0 && f === 1 && g > 1 && g < 5 && !B(a)) return 2.3 + Math.abs(-d - 1.5) * .7; return 5 + Math.abs(d) * .4; };
+  let P = [1, 2, 3, 4, 5].map(f => ({ c: Math.abs(R[0].m - (58 + f * 1.8)) * .02 + (B(R[0].m) && f === 1 ? 2 : 0), w: [f] })); for (let i = 1; i < R.length; i++) P = [1, 2, 3, 4, 5].map(g => { let b = null; P.forEach((p, q) => { const c = p.c + step(R[i - 1].m, q + 1, R[i].m, g) + (B(R[i].m) && (g === 1 || g === 5) ? 1.4 : 0) + (R[i].f && R[i].f !== g ? .4 : 0); if (!b || c < b.c) b = { c, p }; }); return { c: b.c, w: b.p.w.concat(g) }; });
+  const best = P.sort((a, b) => a.c - b.c)[0].w, lost = R.some(n => !n.f); if (lost) R.forEach((n, i) => { n.f = best[i]; });
 }
 const CH = { C: [0, 4, 7], G: [7, 11, 14], F: [5, 9, 12], D: [2, 6, 9], A: [9, 13, 16], Am: [9, 12, 16], Gb: [6, 10, 13], Dm: [2, 5, 9], '-': null };
 // 선생님 반주: 박자 t에서 울릴 음
