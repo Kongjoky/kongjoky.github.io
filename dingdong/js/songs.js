@@ -21,7 +21,7 @@ const SONGS = {
   twinkle: { t: '작은 별', by: '프랑스 전래 (1761)', bpm: 92, ts: 4, r: 'C C G G|A A Gh|F F E E|D D Ch|G G F F|E E Dh|G G F F|E E Dh|C C G G|A A Gh|F F E E|D D Ch', c: 'C F/C F/C G/C C/F C/G C/F C/G C F/C F/C G/C' },
   duet: { t: '딩동 종소리', by: '딩동쓱싹 새 노래', bpm: 76, ts: 4, r: 'C+Eh C+Eh|D+Fh D+Fh|E+Gh D+Fh|C+Ew', c: 'C G C/G C' },
   jingle6: { t: '징글벨', by: '피어폰트 (1857)', bpm: 104, ts: 4, r: 'E E Eh|E E Eh|E G C D|Ew|F F F F|F E Eh|E D D E|Dh Gh|E E Eh|E E Eh|E G C D|Ew|F F F F|F E Eh|G G F D|Cw', c: 'C C C C F C G G C C C C F C G C' },
-  // ── 만 8세
+  // ── 조금 더 긴 곡
   ode8: { t: '기쁨의 노래', by: '베토벤 (1824)', bpm: 100, ts: 4, r: 'E E F G|G F E D|C C D E|Ek De Dh|E E F G|G F E D|C C D E|Dk Ce Ch', c: 'C G C G C G C G/C' },
   clair8: { t: '달빛 아래서', by: '프랑스 전래 (Au clair de la lune)', bpm: 92, ts: 4, r: 'C C C D|Eh Dh|C E D D|Cw|D D D D|lA3h lA3h|D C lB3 lA3|lG3w|C C C D|Eh Dh|C E D D|Cw', c: 'C C/G C/G C G F G G C C/G C/G C' },
   waltz3: { t: '빙글빙글 왈츠', by: '딩동쓱싹 새 노래', bpm: 104, ts: 3, r: 'C E G|Gh E|D F F|Ed|C E G|Gh E|D F D|Cd', c: 'C C G C C C G C' },
