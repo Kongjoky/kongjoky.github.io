@@ -1,0 +1,77 @@
+'use strict';
+// 색칠 안내: 본보기에 쓴 색을 큰 곳부터 하나씩 차례로 칠하게 한다. 칠할 곳은 반짝이고, 콕 누르거나 쓱쓱 문지르면 물감이 퍼진다
+const CN = 380, CK = CN / 100;
+// 물감색의 이름. 색 이름은 모두 '색'으로 끝난다
+function hueName(hex) {
+  const [r, gg, b] = rgbOf(hex).map(v => v / 255), mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), d = mx - mn, l = (mx + mn) / 2, s = d ? d / (1 - Math.abs(2 * l - 1)) : 0, h = !d ? 0 : 60 * (mx === r ? ((gg - b) / d + 6) % 6 : mx === gg ? (b - r) / d + 2 : (r - gg) / d + 4);
+  if (l > .905 || s < .2 && l > .86) return '하얀색'; if (l < .2 || s < .13 && l < .36) return '검은색'; if (d < .07) return '회색';
+  if (h < 14 || h >= 325) return l > .7 ? '분홍색' : s < .42 && h < 30 ? '갈색' : '빨간색'; if (h < 38) return l < .5 || s < .42 && l < .66 ? '갈색' : l > .885 ? '크림색' : l > .74 ? '살구색' : '주황색'; if (h < 64) return l < .52 && s < .5 ? '갈색' : l > .84 ? '크림색' : '노란색';
+  if (h < 172) return l > .62 ? '연두색' : '초록색'; if (h < 256) return l < .38 ? '남색' : l > .64 ? '하늘색' : '파란색'; return '보라색';
+}
+// 막힌 곳마다 번호를 매긴 지도
+function roomMap(wall, n) { const N = n * n, m = new Int16Array(N), st = new Int32Array(N), size = [0]; let k = 0; for (let s = 0; s < N; s++) { if (m[s] || wall[s] > 90) continue; k++; let c = 0, p = 1; st[0] = s; m[s] = k; while (p) { const i = st[--p], x = i % n; c++; if (x && !m[i - 1] && wall[i - 1] <= 90) { m[i - 1] = k; st[p++] = i - 1; } if (x < n - 1 && !m[i + 1] && wall[i + 1] <= 90) { m[i + 1] = k; st[p++] = i + 1; } if (i >= n && !m[i - n] && wall[i - n] <= 90) { m[i - n] = k; st[p++] = i - n; } if (i + n < N && !m[i + n] && wall[i + n] <= 90) { m[i + n] = k; st[p++] = i + n; } } size[k] = c; } return { m, size }; }
+// 레슨마다 한 번: 어떤 색을 어디에, 어떤 차례로
+function colorPlan(L) {
+  if (L._cp) return L._cp; const P = L._cp = { rooms: [], steps: [], white: [] }; if (L.gray || !L.fill) return P; prepLines(L); const a = mkCanvas(CN, CN), c = a.getContext('2d', { willReadFrequently: true }); inkLines(c, allLines(L), CK, INK, 1.25); const R = roomMap(alphaOf(c, CN, CN), CN), at = {}; P.map = R.m;
+  // 선까지의 거리
+  const M = R.m, D = new Float32Array(CN * CN), w = (i, j, c) => { if (D[j] + c < D[i]) D[i] = D[j] + c; }; for (let i = 0; i < D.length; i++) D[i] = M[i] ? 999 : 0; for (let y = 0; y < CN; y++) for (let x = 0; x < CN; x++) { const i = y * CN + x; if (!x || !y || x === CN - 1 || y === CN - 1) { D[i] = Math.min(D[i], 1); continue; } if (D[i]) { w(i, i - 1, 1); w(i, i - CN, 1); w(i, i - CN - 1, 1.4); w(i, i - CN + 1, 1.4); } } for (let y = CN - 2; y > 0; y--) for (let x = CN - 2; x > 0; x--) { const i = y * CN + x; if (D[i]) { w(i, i + 1, 1); w(i, i + CN, 1); w(i, i + CN + 1, 1.4); w(i, i + CN - 1, 1.4); } }
+  for (const near of [0, 1]) for (const s of L.fill.split(' ').filter(Boolean)) { const bg = s[0] === '~', q = (bg ? s.slice(1) : s).split(','), x = Math.round(q[0] * CK), y = Math.round(q[1] * CK); let k = 0; let far = 0; for (let r = 0; r < (near ? 9 : 1) && !k; r++) for (const d of r ? [[r, 0], [-r, 0], [0, r], [0, -r]] : [[0, 0]]) { const X = x + d[0], Y = y + d[1]; if (X >= 0 && Y >= 0 && X < CN && Y < CN && R.m[Y * CN + X]) { k = R.m[Y * CN + X]; far = r; break; } } if (!k || near && (!far || at[k]) || R.size[k] > CN * CN * .42 && !bg) continue; const col = tone(q[2]), far0 = D[y * CN + x] || 0; if (at[k] && at[k].f > far0 + 2) continue; at[k] = { f: far0, k, x: +q[0], y: +q[1], col, name: hueName(col), n: R.size[k] / CN / CN * 100 }; }
+  // 누를 자리는 그 안에서 선과 가장 먼 곳으로 잡는다
+  for (let i = 0; i < CN * CN; i++) { const r = at[R.m[i]]; if (r && D[i] > (r.d || 0)) { r.d = D[i]; r.x = i % CN / CK; r.y = Math.floor(i / CN) / CK; } }
+  P.rooms = Object.values(at); const by = {}; for (const r of P.rooms) if (r.name === '하얀색') P.white.push(r); else (by[r.name] = by[r.name] || []).push(r);
+  const G = Object.keys(by).map(k => ({ name: k, r: by[k], n: by[k].reduce((s, r) => s + r.n, 0) })).sort((p, q) => q.n - p.n), cap = [5, 6, 6, 7][L.lv] || 6; if (G.length > cap) { const rest = G.splice(cap - 1); G.push({ name: '', r: rest.flatMap(q => q.r), n: 0 }); }
+  G.forEach(q => { q.r.sort((s, t) => t.n - s.n); let top = q.r[0]; q.col = top.col; }); P.steps = G; return P;
+}
+function paintSay(G, i, paper) { const n = G.r.length, N = G.name; if (paper) return N ? (i ? '' : '이제 색칠할 차례야! ') + N + '을 골라서 반짝이는 곳을 칠해 봐.' : '남은 작은 곳은 본보기를 보고 칠해 봐.'; if (!N) return '남은 작은 곳을 콕콕 눌러 봐. 색은 쓱싹이가 골라 줄게!'; return i ? N + ' 차례야! ' + (n > 1 ? '반짝이는 곳 ' + n + '군데를 콕콕 눌러 봐.' : '반짝이는 곳을 콕 눌러 봐.') : '이제 색칠할 차례야! ' + N + '으로 반짝이는 곳을 콕콕 눌러 봐.'; }
+// 방 번호들만 골라 그린 그림. pix(번호) → [r,g,b,a] 또는 없음
+function roomPic(map, pix, edge) { const a = mkCanvas(CN, CN), c = a.getContext('2d'), im = c.createImageData(CN, CN), d = im.data; for (let y = 0; y < CN; y++) for (let x = 0; x < CN; x++) { const i = y * CN + x; let v = map[i] && pix(map[i]), e = 0; if (!v && !map[i]) for (const j of [i - 1, i + 1, i - CN, i + CN, i - 2, i + 2, i - CN * 2, i + CN * 2]) if (map[j] && (v = pix(map[j]))) { e = 1; break; } if (!v) continue; const q = i * 4; if (e && edge) { d[q] = edge[0]; d[q + 1] = edge[1]; d[q + 2] = edge[2]; d[q + 3] = 255; } else { d[q] = v[0]; d[q + 1] = v[1]; d[q + 2] = v[2]; d[q + 3] = edge && (x + y) % 14 < 5 ? Math.min(255, v[3] * 1.7) : v[3]; } } c.putImageData(im, 0, 0); return a; }
+// 본보기에서 이번에 칠할 곳만 또렷하게, 나머지는 흐리게
+function refFocus(L, ids) { const P = colorPlan(L), a = mkCanvas(CN, CN), c = a.getContext('2d'), pic = L._t760 || thumb(L, 300), set = new Set(ids); c.drawImage(roomPic(P.map, k => set.has(k) && [0, 0, 0, 255]), 0, 0); c.globalCompositeOperation = 'source-in'; c.drawImage(pic, 0, 0, CN, CN); c.globalCompositeOperation = 'source-over'; const o = mkCanvas(CN, CN), d = o.getContext('2d'); d.fillStyle = '#fffdf8'; d.fillRect(0, 0, CN, CN); d.globalAlpha = .2; d.drawImage(pic, 0, 0, CN, CN); d.globalAlpha = 1; d.drawImage(a, 0, 0); d.globalAlpha = .55; inkLines(d, allLines(L), CK, INK, .7); d.globalAlpha = 1; return o; }
+// DrawLesson에 붙는 색칠 기능
+const Painting = {
+  get coloring() { return this.phase === 'step' && this.i >= this.L.steps.length && this.i < this.L.steps.length + this.nc; },
+  // 색칠 한 단계를 연다
+  colorStep() {
+    const P = this.plan, i = this.i - this.L.steps.length, G = this.G = P.steps[i], paper = this.mode === 'paper'; this.lines = []; this.left = new Set(G.r.map(r => r.k)); this.pts = G.r.map(r => [r.x, r.y, 0, r]); this.okd = false; this.demo = 0; this.nst = 0; this.tap1 = 0; this.how = this.how || 'pour'; this.focus = refFocus(this.L, G.r.map(r => r.k));
+    if (!paper && !i && P.white.length && !this.whited) { this.whited = 1; for (const r of P.white) this.flow(r, null, 1); } this.look(); sfx('page'); this.tell(this.turnSay(paintSay(G, i, paper)));
+    if (!paper) { const s = 5.2 * CK, M = P.map; this.grid = {}; for (const r of G.r) this.grid[r.k] = []; for (let y = s / 2; y < CN; y += s) for (let x = s / 2; x < CN; x += s) { const k = M[Math.round(y) * CN + Math.round(x)]; if (this.grid[k]) this.grid[k].push([x / CK, y / CK, 0]); } for (const r of G.r) if (!this.grid[r.k].length) this.grid[r.k].push([r.x, r.y, 0]); this.wet = this.wet || mkCanvas(Z, Z); this.wet.getContext('2d').clearRect(0, 0, Z, Z); }
+  },
+  // 아직 안 칠한 곳의 반짝임
+  look() { const col = {}; for (const r of this.G.r) if (this.left.has(r.k)) { const q = rgbOf(r.col); col[r.k] = [q[0], q[1], q[2], 120]; } this.glow = roomPic(this.plan.map, k => col[k], [214, 158, 46]); this.mask = roomPic(this.plan.map, k => col[k] && [0, 0, 0, 255]); },
+  // 한 곳에 물감을 퍼뜨린다. 시작한 자리에서 동그랗게 번진다
+  flow(r, from, now) {
+    if (!this.cw) { const c = this.clean(); this.cw = alphaOf(c.getContext('2d'), Z, Z); } const b = basin(this.cw, Z, Z, r.x * K, r.y * K, 5, 0); if (!b.seen) return; const S = b.seen; let x0 = Z, y0 = Z, x1 = 0, y1 = 0; for (let y = 0, i = 0; y < Z; y++) for (let x = 0; x < Z; x++, i++) if (S[i]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } // 칠할 만큼의 캔버스만 쓴다
+    const a = mkCanvas(x1 - x0 + 1, y1 - y0 + 1), c = a.getContext('2d'), im = this.pad || (this.pad = this.paint.getContext('2d').createImageData(Z, Z)); im.data.fill(0); gouache(S, Z, Z, rgbOf(r.col), im.data); c.putImageData(im, -x0, -y0); if (now || calm()) { this.paint.getContext('2d').drawImage(a, x0, y0); return; } const q = from || [r.x, r.y]; this.spills.push({ a, x0, y0, x: q[0], y: q[1], t: T });
+  },
+  settle(all) { if (!this.spills.length) return; this.spills = this.spills.filter(s => { if (!all && T - s.t < .7) return true; this.paint.getContext('2d').drawImage(s.a, s.x0, s.y0); return false; }); },
+  // 가까이에서 아직 안 칠한 곳을 찾는다
+  roomAt(q) { const M = this.plan.map, X = Math.round(q[0] * CK), Y = Math.round(q[1] * CK); for (let r = 0; r < 7 * CK; r += 2) for (let t = 0; t < (r ? 20 : 1); t++) { const x = Math.round(X + Math.cos(t * TAU / 20) * r), y = Math.round(Y + Math.sin(t * TAU / 20) * r); if (x < 0 || y < 0 || x >= CN || y >= CN) continue; const k = M[y * CN + x]; if (this.left.has(k)) return this.G.r.find(e => e.k === k); } return null; },
+  fillRoom(r, q) { const rs = r.n < .7 ? this.G.r.filter(e => this.left.has(e.k) && e.n < .7 && (e === r || Math.hypot(e.x - r.x, e.y - r.y) < 34)) : [r]; rs.forEach(e => { this.left.delete(e.k); this.pts.forEach(p => { if (p[3] === e) p[2] = this.nst; }); this.flow(e, e === r ? q : null); }); sfx('pop'); this.look(); if (!this.left.size && !this.okd) { this.okd = true; sfx('good'); this.joy(); this.cap = pick(['색이 쏙 들어갔어!', '와, 진짜 같아!', '빈틈없이 잘 칠했어!', '색이 정말 예뻐!']); const a = this.px; party(10, a.x + a.s / 2, a.y + a.s / 2); } },
+  colorDown(p, q) {
+    this.tap1 = 1; this.demo = 9; this.dirty = 1; this.settle(1); if (this.how === 'pour') { const r = this.roomAt(q); if (!r) { if (!this.okd) { this.cap = '반짝이는 곳을 눌러 봐!'; sfx('oops'); } return; } this.snap('paint'); this.nst++; this.fillRoom(r, q); return; }
+    this.snap('paint'); this.nst++; this.pid = p.id; this.trav = 0; this.last = q; this.swipe(q, q);
+  },
+  // 쓱쓱 칠하기: 선 안쪽에만 묻고, 거의 다 칠하면 나머지는 저절로 번진다
+  swipe(a, b) { const r = this.young ? 6.5 : 5, d = this.wet.getContext('2d'); d.strokeStyle = this.G.col; d.lineWidth = r * 2 * K; d.lineCap = d.lineJoin = 'round'; d.beginPath(); d.moveTo(a[0] * K, a[1] * K); d.lineTo(b[0] * K + .01, b[1] * K); d.stroke(); const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2)); for (const e of this.G.r) { if (!this.left.has(e.k)) continue; const L = this.grid[e.k]; let c = 0; for (const p of L) { if (!p[2]) for (let i = 0; i <= n; i++) if (Math.hypot(p[0] - lerp(a[0], b[0], i / n), p[1] - lerp(a[1], b[1], i / n)) < r * 1.05) { p[2] = 1; break; } c += p[2]; } if (c / L.length > .74) this.fillRoom(e, b); } },
+  // 덜 칠한 곳은 쓱싹이가 마저 칠해 준다. 하나도 안 칠했으면 그대로 둔다
+  colorClose() { this.settle(1); if (this.left.size && this.left.size < this.G.r.length) for (const r of this.G.r) if (this.left.has(r.k)) this.flow(r, null, 1); },
+  colorUndo(h) { this.spills = []; this.left = new Set(h.left); for (const k in this.grid) for (const p of this.grid[k]) p[2] = 0; this.wet.getContext('2d').clearRect(0, 0, Z, Z); this.look(); this.okd = !this.left.size; },
+  // 그림판 위에: 번지는 물감, 반짝임, 누를 자리
+  colorDraw(a) {
+    const k = a.s / 100; this.settle(); for (const s of this.spills) { const r = ease((T - s.t) / .6) * 142; g.save(); circ(a.x + s.x * k, a.y + s.y * k, r * k); g.clip(); const q = a.s / Z; g.drawImage(s.a, a.x + s.x0 * q, a.y + s.y0 * q, s.a.width * q, s.a.height * q); g.restore(); } if (!this.coloring) return;
+    if (this.how === 'rub' && this.left.size) { const o = this.tmp || (this.tmp = mkCanvas(CN, CN)), d = o.getContext('2d'); d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, CN, CN); d.drawImage(this.wet, 0, 0, CN, CN); d.globalCompositeOperation = 'destination-in'; d.drawImage(this.mask, 0, 0); g.drawImage(o, a.x, a.y, a.s, a.s); }
+    if (this.left.size) { g.globalAlpha = calm() ? .75 : .62 + Math.sin(T * 4) * .3; g.drawImage(this.glow, a.x, a.y, a.s, a.s); g.globalAlpha = 1; }
+  },
+  colorTop(a) { // 선 위에: 물감 방울과 시범
+    const k = a.s / 100; if (!this.left.size) return; let first = null; for (const r of this.G.r) { if (!this.left.has(r.k)) continue; if (!first) first = r; const q = clamp((r.d || 8) / CK * .5, .8, 2.7) * k * (calm() ? 1 : 1 + Math.sin(T * 5 + r.x) * .14); circ(a.x + r.x * k, a.y + r.y * k, q + k * .55); fill('#fffdf8'); circ(a.x + r.x * k, a.y + r.y * k, q); fill(r.col); stroke('rgba(45,43,69,.5)', Math.max(1, k * .22)); }
+    if (this.tap1 || this.mode === 'paper') return; const t = calm() ? 0 : (T * 1.1) % 1, y = t < .5 ? Math.abs(Math.sin(t * TAU)) : 0, z = 15 * k, X = a.x + first.x * k, Y = a.y + first.y * k; if (!calm() && t > .5) { circ(X, Y, (t - .5) * 16 * k); stroke('rgba(210,158,46,' + (1 - t) * 1.6 + ')', k * .7); } g.save(); g.translate(X + z * .42, Y - z * .42 - y * k * 5); card(-z * .5, -z * .5, z, z, z * .5, '#fffdf8', { k: .8 }); icon(this.how === 'rub' ? 'brush' : 'bucket', 0, 0, z * .62, C.ink); g.restore();
+  },
+  // 종이에 그릴 때: 지금까지 칠한 본보기와 이번에 칠할 곳
+  colorPaper(s) { const n = this.coloring ? this.i - this.L.steps.length : this.nc, key = n + '|' + (this.L._t760 ? 1 : 0); if (this.pk !== key) { this.pk = key; const P = this.plan, mk = f => { const a = mkCanvas(CN, CN), c = a.getContext('2d'); c.drawImage(roomPic(P.map, k => f.has(k) && [0, 0, 0, 255]), 0, 0); c.globalCompositeOperation = 'source-in'; c.drawImage(this.L._t760 || thumb(this.L, 300), 0, 0, CN, CN); return a; }; this.pdone = mk(new Set(P.white.concat(...P.steps.slice(0, n).map(q => q.r)).map(r => r.k))); this.pnow = n < this.nc ? mk(new Set(P.steps[n].r.map(r => r.k))) : null; } g.drawImage(this.pdone, 0, 0, s, s); if (this.pnow && this.coloring) { g.globalAlpha = calm() ? .9 : .62 + Math.sin(T * 4) * .36; g.drawImage(this.pnow, 0, 0, s, s); g.globalAlpha = 1; } },
+  colorUi(c) {
+    const pap = this.mode === 'paper', gp = 10, h = Math.min((c.h - 14) / 2, 78 * U), y = c.y + Math.max(0, (c.h - h * 2 - 14) / 2), items = pap ? [['prev', 'back', () => { this.i -= 2; this.nextStep(); }]] : [['pour', 'bucket', () => { this.how = 'pour'; this.cap = '콕 누르면 물감이 퍼져!'; }], ['rubb', 'brush', () => { this.how = 'rub'; this.cap = '쓱쓱 문질러서 칠해 봐!'; }], ['undo', 'undo', () => this.undo()]], n = items.length, sw = Math.min(c.w * (pap ? .6 : .34), h * 2.3), w = Math.min(h * 1.35, (c.w - sw - gp * n) / n), x0 = c.x + (c.w - sw - (w + gp) * n) / 2, N = this.G.name;
+    card(x0, y, sw, h, Math.min(20, h / 2), '#fffdf8'); const r = Math.min(h * .32, sw * .2), cs = N ? [this.G.col] : this.G.r.map(q => q.col).filter((q, i, a) => a.indexOf(q) === i).slice(0, 3); cs.forEach((q, i) => { circ(x0 + r + 8 + i * r * .55, y + h / 2, r * (cs.length > 1 ? .75 : 1)); fill(q); stroke(shade(q, -.25), 2); }); const tx = x0 + r * 2 + 12 + (cs.length - 1) * r * .55; if (sw - (tx - x0) > 30) txt(N || '여러 색', (tx + x0 + sw - 6) / 2, y + h / 2, Math.min(h * .27, 24), { max: x0 + sw - 8 - tx, rows: 2, lh: 1.15 });
+    items.forEach((q, i) => { const on = q[0] === 'pour' && this.how === 'pour' || q[0] === 'rubb' && this.how === 'rub'; btn(q[0], x0 + sw + gp + i * (w + gp), y, w, h, { ic: q[1], r: 20, c: on ? C.butter : '#fff', ring: on ? C.ink : 0, off: q[0] === 'undo' && !this.nst, fn: q[2] }); });
+    const nw = Math.min(c.w, 340), ok = this.okd || pap, last = this.i === this.all.length - 1; btn('next', c.x + (c.w - nw) / 2, y + h + 14, nw, h, { ic: last ? 'brush' : 'next', t: pap ? '칠했어!' : ok && last ? '꾸미러 가기' : '다음', c: ok ? C.mint : '#fff', ink: ok ? '#fff' : C.ink, pulse: this.okd, fn: () => this.nextStep() });
+  }
+};

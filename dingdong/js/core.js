@@ -69,7 +69,7 @@ function wrap(s, size, max) {
 // 글자: max보다 길면 줄을 바꾸고, rows를 넘으면 글자를 줄인다. o.sf: 명조 제목, o.thin: 가늘게. 그린 높이를 돌려준다
 function txt(s, x, y, size, o) {
   o = o || {}; FF = o.sf ? SERIF : FONT; let lines = o.max ? wrap(s, size, o.max) : [String(s)];
-  if (o.max) { let n = 0; while (n++ < 24 && (lines.length > (o.rows || 9) || lines.some(l => g.measureText(l).width > o.max + 1))) { size *= .94; lines = wrap(s, size, o.max); } }
+  if (o.max) { let n = 0; while (n++ < 24 && (lines.length > (o.rows || 9) || lines.some(l => g.measureText(l).width > o.max + 1))) { size *= .94; lines = wrap(s, size, o.max); } const ln = lines.length; if (ln > 1 && g.measureText(lines[ln - 1]).width < o.max * .2) for (const q of [.95, .9, .85]) { const t = wrap(s, size * q, o.max); if (t.length < ln) { size *= q; lines = t; break; } } }
   g.font = size + 'px ' + FF; g.textAlign = o.align || 'center'; g.textBaseline = 'middle'; const c = o.c || C.ink;
   const lh = size * (o.lh || 1.36), y0 = (o.top ? y + lh / 2 : y - (lines.length - 1) * lh / 2) + size * .03;
   lines.forEach((l, i) => { const yy = y0 + i * lh; g.lineJoin = 'round'; if (o.line) { g.strokeStyle = o.line; g.lineWidth = o.lw || size * .22; g.strokeText(l, x, yy); } g.fillStyle = c; g.fillText(l, x, yy); if (!o.sf && !o.thin) { g.strokeStyle = c; g.lineWidth = size * .036; g.strokeText(l, x, yy); } });

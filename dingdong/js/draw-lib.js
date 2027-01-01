@@ -63,14 +63,15 @@ const stepLines = st => st._l || st.slice(1).flatMap(shape), allLines = L => pre
 // c: 대상 캔버스 문맥, k: 배율
 function inkLines(c, lines, k, col, w, upto) { c.lineCap = 'round'; c.lineJoin = 'round'; for (const q of lines) { c.beginPath(); const n = upto == null ? q.L.length : Math.max(1, Math.round(q.L.length * upto)); for (let i = 0; i < n; i++) c[i ? 'lineTo' : 'moveTo'](q.L[i][0] * k, q.L[i][1] * k); if (q.f && n === q.L.length) { c.fillStyle = col; c.fill(); } c.strokeStyle = col; c.lineWidth = (q.f ? .5 : w) * k; c.stroke(); } }
 // 선으로 막힌 곳까지 색을 붓는다. wall: 선만 있는 그림의 알파. 선 밑으로 조금 더 번지게 해서 틈을 없앤다
-function flood(wall, w, h, x, y, out, rgb, spread, max) {
-  x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= w || y >= h) return 0; if (wall[y * w + x] > 90) { let f = 0; for (let r = 1; r < 9 && !f; r++) for (const d of [[r, 0], [-r, 0], [0, r], [0, -r]]) { const a = x + d[0], b = y + d[1]; if (a >= 0 && b >= 0 && a < w && b < h && wall[b * w + a] <= 90) { x = a; y = b; f = 1; break; } } if (!f) return 0; }
+function basin(wall, w, h, x, y, spread, max) { // 막힌 곳 하나를 찾는다
+  x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= w || y >= h) return { n: 0 }; if (wall[y * w + x] > 90) { let f = 0; for (let r = 1; r < 9 && !f; r++) for (const d of [[r, 0], [-r, 0], [0, r], [0, -r]]) { const a = x + d[0], b = y + d[1]; if (a >= 0 && b >= 0 && a < w && b < h && wall[b * w + a] <= 90) { x = a; y = b; f = 1; break; } } if (!f) return { n: 0 }; }
   const seen = new Uint8Array(w * h), st = [[x, y]]; let n = 0;
   while (st.length) { const [a, b] = st.pop(); let i = a; const r = b * w; if (seen[r + i]) continue; while (i > 0 && !seen[r + i - 1] && wall[r + i - 1] <= 90) i--; let up = 0, dn = 0; for (; i < w && !seen[r + i] && wall[r + i] <= 90; i++) { seen[r + i] = 1; n++; if (b > 0) { const o = !seen[r - w + i] && wall[r - w + i] <= 90; if (o && !up) st.push([i, b - 1]); up = o; } if (b < h - 1) { const o = !seen[r + w + i] && wall[r + w + i] <= 90; if (o && !dn) st.push([i, b + 1]); dn = o; } } }
-  if (max && n > max) return n; // 선 틈으로 새면 칠하지 않는다
+  if (max && n > max) return { n }; // 선 틈으로 새면 칠하지 않는다
   for (let s = 0; s < (spread || 2); s++) { const add = []; for (let b = 1; b < h - 1; b++) for (let a = 1; a < w - 1; a++) { const p = b * w + a; if (!seen[p] && (seen[p - 1] || seen[p + 1] || seen[p - w] || seen[p + w])) add.push(p); } for (const p of add) seen[p] = 1; }
-  gouache(seen, w, h, rgb, out); return n;
+  return { seen, n };
 }
+function flood(wall, w, h, x, y, out, rgb, spread, max) { const b = basin(wall, w, h, x, y, spread, max); if (b.seen) gouache(b.seen, w, h, rgb, out); return b.n; }
 const rgbOf = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 function alphaOf(c, w, h) { const d = c.getImageData(0, 0, w, h).data, a = new Uint8Array(w * h); for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3]; return a; }
 // 잉크 선: 살짝 떨리고 굵기가 변한다
@@ -97,7 +98,7 @@ function thumb(L, size, bare) { // bare: 배경 없이 그림만
   const z = size || 300, key = (bare ? '_b' : '_t') + z; if (L[key]) return L[key];
   if (!bare && z <= PZ && L.lv != null) { const p = picSheet(L.lv); if (!p.st) return blankPic || (blankPic = mkCanvas(4, 4)); if (p.st === 1) { const a = mkCanvas(z, z); a.getContext('2d').drawImage(p.im, L.n % 6 * PZ, Math.floor(L.n / 6) * PZ, PZ, PZ, 0, 0, z, z); return L[key] = a; } }
   const a = mkCanvas(z, z), c = a.getContext('2d', { willReadFrequently: true }), k = z / 100, lines = allLines(L); inkLines(c, lines, k, INK, 1.2); const wall = alphaOf(c, z, z), b = mkCanvas(z, z), d = b.getContext('2d'), im = d.createImageData(z, z); L.leak = [];
-  (L.fill || '').split(' ').filter(Boolean).forEach(s => { const bg = s[0] === '~', q = (bg ? s.slice(1) : s).split(','), n = flood(wall, z, z, q[0] * k, q[1] * k, im.data, rgbOf(tone(q[2])), Math.ceil(z / 190) + 1, bg ? 0 : z * z * .42); if ((n > z * z * .42 && !bg) || !n) L.leak.push(s + ' ' + n); });
+  colorPlan(L).rooms.slice().sort((p, q) => q.n - p.n).forEach(r => { const x = Math.round(r.x * k), y = Math.round(r.y * k); if (wall[y * z + x] > 90) return; flood(wall, z, z, x, y, im.data, rgbOf(r.col), Math.ceil(z / 190) + 1, 0); }); // 색칠 단계와 같은 색을 쓴다
   const f = mkCanvas(z, z), e = f.getContext('2d'); e.putImageData(im, 0, 0);
   // 바탕: 정해 둔 배경이 있으면 깔고, 없으면 물감이 번진 자국
   const R = seeded((L.t || 'a').charCodeAt(0) + (L.t || 'a').length * 7), wc = WASH[Math.floor(R() * WASH.length)]; d.clearRect(0, 0, z, z); if (bare) { } else if (L.bg && !L.gray) { d.drawImage(sceneBg(L.bg, z), 0, 0); } else if (!L.gray && !L.bg) { d.fillStyle = wc; for (let i = 0; i < 15; i++) { const t = i / 15 * TAU, q = 21 + R() * 10; d.globalAlpha = .3; d.beginPath(); d.ellipse((50 + Math.cos(t) * q) * k, (52 + Math.sin(t) * q * .9) * k, (13 + R() * 8) * k, (10 + R() * 8) * k, R() * 3, 0, TAU); d.fill(); } d.globalAlpha = .55; for (let i = 0; i < 7; i++) { const t = R() * TAU, q = 40 + R() * 8; d.beginPath(); d.arc((50 + Math.cos(t) * q) * k, (50 + Math.sin(t) * q) * k, (.4 + R() * 1.1) * k, 0, TAU); d.fill(); } d.globalAlpha = 1; }
