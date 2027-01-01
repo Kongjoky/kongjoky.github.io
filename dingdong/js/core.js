@@ -102,9 +102,10 @@ function shade(hex, k) { if (hex.length === 4) hex = '#' + hex[1] + hex[1] + hex
 
 // ── 손가락 입력 (여러 손가락 가능)
 const ptr = {};
-function pos(e) { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, id: e.pointerId, pressure: e.pressure }; }
+function pos(e) { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, id: e.pointerId, pressure: e.pressure, type: e.pointerType || '', size: Math.max(e.width || 0, e.height || 0) }; }
+let penAt = -99, pens = 0; // 펜을 마지막으로 쓴 때, 지금 닿아 있는 펜. 펜을 쓰는 동안 손바닥은 무시한다
 function onDown(e) {
-  if (e.preventDefault) e.preventDefault(); wake(); const p = pos(e);
+  if (e.preventDefault) e.preventDefault(); wake(); const p = pos(e); if (p.type === 'pen') { penAt = T; pens++; } else if (p.type === 'touch' && pens > 0) return;
   try { cv.setPointerCapture(e.pointerId); } catch (x) { }
   for (let i = hits.length - 1; i >= 0; i--) { const b = hits[i]; if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) { ptr[p.id] = { b, x: p.x, y: p.y }; pressed[b.id] = 1; if (b.hold) b.hold(p); if (!b.scroll) return; break; } }
   if (!ptr[p.id]) ptr[p.id] = { x: p.x, y: p.y };
@@ -115,10 +116,10 @@ function onMove(e) {
   const list = e.getCoalescedEvents ? e.getCoalescedEvents() : null, evs = list && list.length ? list : [e];
   if (q.b && !q.b.scroll) return;
   if (q.b && Math.hypot(pos(e).x - q.x, pos(e).y - q.y) > 12) { delete pressed[q.b.id]; q.moved = 1; }
-  for (const v of evs) { const p = pos(v); p.id = e.pointerId; if (scene && scene.move) scene.move(p); }
+  if (e.pointerType === 'pen') penAt = T; for (const v of evs) { const p = pos(v); p.id = e.pointerId; if (scene && scene.move) scene.move(p); }
 }
 function onUp(e, cancel) {
-  const q = ptr[e.pointerId]; if (!q) return; delete ptr[e.pointerId]; const p = pos(e);
+  const q = ptr[e.pointerId]; if (!q) return; delete ptr[e.pointerId]; const p = pos(e); if (p.type === 'pen') { penAt = T; pens = Math.max(0, pens - 1); }
   if (q.b) {
     delete pressed[q.b.id]; const b = q.b; if (b.release) b.release();
     if (!cancel && !q.moved && b.fn && p.x > b.x - 24 && p.x < b.x + b.w + 24 && p.y > b.y - 24 && p.y < b.y + b.h + 24) { if (!b.quiet) sfx('tap'); b.fn(p); }
@@ -165,7 +166,7 @@ const Store = {
   keep() { try { localStorage.setItem('dingdong1', JSON.stringify({ prof: this.prof, set: this.set, who: this.who })); } catch (e) { } },
   save() { this.keep(); clearTimeout(this.tm); this.tm = setTimeout(() => this.push(), 1500); },
   stars(kind, id) { return this.me[kind][id] || 0; },
-  done(kind, id, n) { const m = this.me; m[kind][id] = Math.max(m[kind][id] || 0, n); const d = new Date(), k = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); m.days[k] = (m.days[k] || 0) + 1; this.save(); },
+  done(kind, id, n, who) { const m = who ? this.prof[who] : this.me; if (!who || who === this.who) this.fresh = !m[kind][id]; m[kind][id] = Math.max(m[kind][id] || 0, n); const d = new Date(), k = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); m.days[k] = (m.days[k] || 0) + 1; this.save(); },
   addArt(a) { this.art.unshift(a); while (this.art.length > 40) this.art.pop(); this.saveArt(); },
   saveArt() { for (let n = 0; n < 12; n++) { try { localStorage.setItem('dingdongArt', JSON.stringify(this.art)); return true; } catch (e) { if (this.art.length < 2) return false; this.art.pop(); } } return false; },
   // t는 진도를 처음으로 돌린 때. 더 늦게 돌린 쪽을 따른다. lt는 단계를 고른 때
@@ -173,7 +174,7 @@ const Store = {
     for (const k of WHO) {
       const q = o && o[k], t = q && q.t || 0; if (!q || t < this.prof[k].t) continue; if (t > this.prof[k].t) { this.prof[k] = one(); this.prof[k].t = t; } const m = this.prof[k];
       for (const f of ['p', 'd', 's', 'days', 'miss']) { const from = q[f] || {}, to = m[f]; for (const i in from) if (typeof from[i] === 'number') to[i] = Math.max(to[i] || 0, from[i]); }
-      for (const f of ['lp', 'ld']) if ([0, 1, 2, 3].includes(q[f]) && (m[f] == null || (q.lt || 0) > (m.lt || 0))) m[f] = q[f]; m.lt = Math.max(m.lt || 0, +q.lt || 0) || undefined; upgrade(m);
+      for (const f of ['lp', 'ld']) if ([0, 1, 2, 3].includes(q[f]) && (m[f] == null || (q.lt || 0) > (m.lt || 0))) m[f] = q[f]; if (+q.rd) m.rd = Math.max(m.rd || 0, +q.rd); m.lt = Math.max(m.lt || 0, +q.lt || 0) || undefined; upgrade(m);
     }
   },
   async link() {

@@ -63,7 +63,7 @@ function songAct(S, id, o) {
       }
       const items = mode === 'judge' ? [['again', 'redo', () => this.judge()], ['end', 'check', () => this.finish()]] : [['listen', 'say', () => this.demo()], ['again', 'redo', () => { hush(); this.follow(); }], o.menu ? ['judge2', 'star', () => this.judge()] : ['skip', 'next', () => { hush(); S.next(); }]]; if (o.v === 'staff' && mode !== 'judge') items.push(['nm', '', () => { o.names = o.names ? 0 : 1; }]);
       if (!ask) items.forEach((q, k) => { const n = items.length, rows = Math.ceil(n / cols), hh = S.land ? Math.min(s, (a.h - 6 * (rows - 1)) / rows) : s, gp = Math.min(s * 1.9, (a.w - 6) / n), w = S.land ? s : Math.min(s * 1.5, gp - 8), x = S.land ? a.x + a.w - s - (cols - 1 - k % cols) * (s + 8) : a.x + a.w / 2 + (k - (n - 1) / 2) * gp - w / 2, y = S.land ? a.y + Math.floor(k / cols) * (hh + 6) : a.y + a.h - s - 2; btn(q[0], x, y, w, hh, { ic: q[1], t: q[1] ? '' : '도레미', z: Math.min(hh * .32, w * .25), c: q[0] === 'nm' ? (o.names ? C.mintL : C.white) : k === 0 && mode !== 'judge' ? C.butter : q[0] === 'end' ? C.mintL : q[0] === 'judge2' ? C.gold : C.white, r: 14, fn: q[2], is: hh * .46 }); });
-      if (!S.land && S.midA.h > 330 && !P.two && mode !== 'judge') txt(P.t, na.x + na.w / 2, na.y + 20 * U, 15 * U, { c: '#7d768c', sf: 1, max: na.w - 150 * U, rows: 1 });
+      if (!S.land && H > W && S.midA.h > 330 && !P.two && mode !== 'judge') txt(P.t, na.x + na.w / 2, na.y + 20 * U, 15 * U, { c: '#7d768c', sf: 1, max: na.w - 150 * U, rows: 1 });
     }
   }; return A;
 }

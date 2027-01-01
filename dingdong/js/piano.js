@@ -7,7 +7,7 @@ class Kbd {
   place(a) { // 화면에 맞춰 건반 자리를 잡는다. 좁은 세로 화면에서 두 손 곡이면 두 줄로 나눈다
     this.area = a; this.keys = []; const count = (x, y) => { let n = 0; for (let m = x; m <= y; m++) if (!BLK(m)) n++; return n; }, whites = count(this.lo, this.hi);
     const rows = this.o.split && a.w / whites < 46 ? [[60, Math.max(67, this.hi), 'R'], [48, 55, 'L']] : [[this.lo, this.hi, '']]; const gap = rows.length > 1 ? 46 * U : 12, rh = (a.h - gap * (rows.length - 1)) / rows.length;
-    rows.forEach((r, i) => { const n = count(r[0], r[1]), kw = Math.min(a.w / n, 96 * U), h = Math.min(rh, kw * 4.4, 330 * U), x0 = a.x + (a.w - kw * n) / 2, y = a.y + i * (rh + gap) + (rh - h) * (rows.length > 1 ? .5 : 1); let c = 0;
+    rows.forEach((r, i) => { const n = count(r[0], r[1]), kw = Math.min(a.w / n, 96 * U, 156), h = Math.min(rh, kw * 4.4, 330 * U), x0 = a.x + (a.w - kw * n) / 2, y = a.y + i * (rh + gap) + (rh - h) * (rows.length > 1 ? .5 : 1); let c = 0;
       for (let m = r[0]; m <= r[1]; m++) if (!BLK(m)) this.keys.push({ m, x: x0 + kw * c++, y, w: kw, h, row: r[2] });
       c = 0; for (let m = r[0]; m <= r[1]; m++) { if (BLK(m)) { const w = kw * .62; this.keys.push({ m, b: 1, x: x0 + kw * c - w / 2 + ([1, 6].includes(pc(m)) ? -kw * .06 : [3, 10].includes(pc(m)) ? kw * .06 : 0), y, w, h: h * .6 }); } else c++; } });
   }
@@ -113,11 +113,11 @@ class PianoLesson {
   miss(m) { const k = pc(m), q = Store.me.miss; q[k] = (q[k] || 0) + 1; }
   resize() { // 자리 나누기
     const land = W > H * 1.05, short = H < 480, tb = this.tb = Math.round((short ? 50 : 58) * (short ? 1 : Math.min(U, 1.3))); this.land = land && short;
-    if (this.land) { this.capA = { x: tb * 1.25, y: 4, w: W - tb * 3.9, h: tb - 4 }; } else this.capA = { x: 12, y: tb + 6, w: W - 24, h: clamp(H * .125, 74, 130) * (this.act && this.act.split && W < 560 ? .8 : 1) };
-    const y0 = this.land ? tb + 4 : this.capA.y + this.capA.h + 8, rest = H - y0; let kh = 0; if (this.kb || this.act && this.act.pad) { const real = (Mic.on || Midi.on) && this.act.sheet ? .68 : 1; kh = (this.land ? rest * .5 : Math.min(rest * (this.act.split && W < 560 ? .52 : .47), 350 * U)) * real; }
+    if (this.land) { this.capA = { x: tb * 1.25, y: 4, w: W - tb * 3.9, h: tb - 4 }; } else this.capA = { x: 12, y: tb + 6, w: W - 24, h: clamp(H * (land ? .1 : .115), 74, 120) * (this.act && this.act.split && W < 560 ? .8 : 1) };
+    const y0 = this.land ? tb + 4 : this.capA.y + this.capA.h + 8, rest = H - y0; let kh = 0; if (this.kb || this.act && this.act.pad) { const real = (Mic.on || Midi.on) && this.act.sheet ? .68 : 1; kh = (this.land ? rest * .5 : Math.min(rest * (this.act.split && W < 560 ? .52 : land ? .43 : .44), 350 * U)) * real; }
     this.keyA = { x: 16, y: H - kh - 12, w: W - 32, h: kh - 6 }; this.midA = { x: 12, y: y0, w: W - 24, h: H - y0 - (kh ? kh + 24 : 14) };
-    if (!this.land && this.midA.h > 430 * U && kh) { const d = (this.midA.h - 430 * U) * .5; this.midA.y += d * .5; this.midA.h -= d; }
-    if (this.kb) { this.kb.place(this.keyA); const top = Math.min(...this.kb.keys.filter(k => !k.b).map(k => k.y)); const two = this.kb.keys[0].row, room = top - 24 - (two ? 18 * U : 0) - this.midA.y; this.midA.h = two ? room : Math.max(this.midA.h, Math.min(room, 430 * U)); }
+    if (!this.land && this.midA.h > 520 * U && kh) { const d = (this.midA.h - 520 * U) * .5; this.midA.y += d * .5; this.midA.h -= d; }
+    if (this.kb) { this.kb.place(this.keyA); const top = Math.min(...this.kb.keys.filter(k => !k.b).map(k => k.y)); const two = this.kb.keys[0].row, room = top - 24 - (two ? 18 * U : 0) - this.midA.y; this.midA.h = two ? room : Math.max(this.midA.h, Math.min(room, 520 * U)); }
   }
   update(d) { if (this.moodT > 0) { this.moodT -= d; if (this.moodT <= 0) this.mood = ''; } for (const e of Mic.poll(this.act.want ? this.act.want() : [this.act.expect ? this.act.expect() : []])) this.hear(e); if (this.act.update) this.act.update(d); }
   draw() {
