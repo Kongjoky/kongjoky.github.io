@@ -21,5 +21,5 @@ window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); instal
 try { if (document.querySelector('link[rel=manifest]') && navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (e) { }
 try { if (window.speechSynthesis) { findVoice(); speechSynthesis.onvoiceschanged = findVoice; } } catch (e) { }
 function loop(t) { requestAnimationFrame(loop); try { frame(t); if (focusAt) { const h = spots().find(q => q.id === focusAt); if (h) { rr(h.x - 4, h.y - 4, h.w + 8, h.h + 8, 16); stroke('#2f6fb0', 3); } } } catch (e) { errors.push(String(e && e.stack || e)); if (errors.length < 4) console.error(e); } }
-Store.load(); Pets.open(); Store.link(); resize(); go(new Title()); requestAnimationFrame(loop);
-try { Promise.all([document.fonts.load('20px GowunD', '딩동쓱싹'), document.fonts.load('20px GowunB', '딩동쓱싹')]).then(() => { bgCache = {}; }); } catch (e) { }
+Store.load(); setLang(); Pets.open(); Store.link(); resize(); go(new Title()); requestAnimationFrame(loop);
+try { Promise.all([document.fonts.load('20px GowunD', '딩동쓱싹 Doodle'), document.fonts.load('20px GowunB', '딩동쓱싹 Doodle')]).then(() => { bgCache = {}; }); } catch (e) { }

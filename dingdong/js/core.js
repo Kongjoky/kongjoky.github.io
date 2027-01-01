@@ -58,7 +58,7 @@ function star(x, y, r, c, line) { // 살짝 부푼 별. line이 있으면 가는
   if (c === C.gold) { const q = g.createLinearGradient(x - r, y - r, x + r, y + r); q.addColorStop(0, '#f3dc9a'); q.addColorStop(.5, '#d9ae4e'); q.addColorStop(1, '#a87a2c'); g.fillStyle = q; g.fill(); stroke('rgba(122,84,28,.55)', Math.max(.8, r * .06)); return; } if (c) fill(c); if (line) stroke(line === C.ink ? 'rgba(45,43,69,.3)' : line, Math.max(1, r * .08)); }
 function heart(x, y, r, c) { g.beginPath(); g.moveTo(x, y + r * .9); g.bezierCurveTo(x - r * 1.5, y - r * .1, x - r * .8, y - r * 1.1, x, y - r * .35); g.bezierCurveTo(x + r * .8, y - r * 1.1, x + r * 1.5, y - r * .1, x, y + r * .9); fill(c); }
 function wrap(s, size, max) {
-  g.font = size + 'px ' + FF; const out = [];
+  s = tr(s);   g.font = size + 'px ' + FF; const out = [];
   for (const para of String(s).split('\n')) {
     let line = '';
     for (const w of para.split(' ')) { const n = line ? line + ' ' + w : w; if (line && g.measureText(n).width > max) { out.push(line); line = w; } else line = n; }
@@ -68,14 +68,14 @@ function wrap(s, size, max) {
 }
 // 글자: max보다 길면 줄을 바꾸고, rows를 넘으면 글자를 줄인다. o.sf: 명조 제목, o.thin: 가늘게. 그린 높이를 돌려준다
 function txt(s, x, y, size, o) {
-  o = o || {}; FF = o.sf ? SERIF : FONT; let lines = o.max ? wrap(s, size, o.max) : [String(s)];
+  s = tr(s); o = o || {}; FF = o.sf ? SERIF : FONT; let lines = o.max ? wrap(s, size, o.max) : [String(s)];
   if (o.max) { let n = 0; while (n++ < 24 && (lines.length > (o.rows || 9) || lines.some(l => g.measureText(l).width > o.max + 1))) { size *= .94; lines = wrap(s, size, o.max); } const ln = lines.length; if (ln > 1 && g.measureText(lines[ln - 1]).width < o.max * .2) for (const q of [.95, .9, .85]) { const t = wrap(s, size * q, o.max); if (t.length < ln) { size *= q; lines = t; break; } } }
   g.font = size + 'px ' + FF; g.textAlign = o.align || 'center'; g.textBaseline = 'middle'; const c = o.c || C.ink;
   const lh = size * (o.lh || 1.36), y0 = (o.top ? y + lh / 2 : y - (lines.length - 1) * lh / 2) + size * .03;
   lines.forEach((l, i) => { const yy = y0 + i * lh; g.lineJoin = 'round'; if (o.line) { g.strokeStyle = o.line; g.lineWidth = o.lw || size * .22; g.strokeText(l, x, yy); } g.fillStyle = c; g.fillText(l, x, yy); if (!o.sf && !o.thin) { g.strokeStyle = c; g.lineWidth = size * .036; g.strokeText(l, x, yy); } });
   FF = FONT; return lines.length * lh;
 }
-function tw(s, size, sf) { g.font = size + 'px ' + (sf ? SERIF : FONT); return g.measureText(s).width; }
+function tw(s, size, sf) { g.font = size + 'px ' + (sf ? SERIF : FONT); return g.measureText(tr(s)).width; }
 
 // ── 누르는 곳. 손가락을 떼면 실행된다. 화면에 그리는 순간 자리를 등록한다
 function hit(id, x, y, w, h, fn, o) { hits.push(Object.assign({ id, x, y, w, h, fn }, o)); }
@@ -128,24 +128,29 @@ function onUp(e, cancel) {
   if (scene && scene.up) scene.up(p);
 }
 
-// ── 목소리: 기기의 한국어 목소리, 없으면 Claude 목소리
+// ── 목소리: 기기에 있는 그 언어의 목소리, 없으면 Claude 목소리
 let installer = null; // 브라우저가 건네준 설치 창
-let koVoice = null, claudeTts = null, sayId = 0, talking = false, talkEnd = 0;
-function findVoice() { try { const v = speechSynthesis.getVoices(); koVoice = v.find(a => /ko/i.test(a.lang) && /yuna|google|heami|sunhi|유나/i.test(a.name)) || v.find(a => /^ko/i.test(a.lang)) || koVoice; } catch (e) { } }
-const speakable = s => s.replace(/♭/g, ' 플랫').replace(/#/g, ' 샵').replace(/[“”"『』★♪()]/g, ' ').replace(/[·/]/g, ', ').replace(/\s+/g, ' ').trim();
+let reader = null, claudeTts = null, sayId = 0, talking = false, talkEnd = 0;
+function findVoice() {
+  try {
+    const v = speechSynthesis.getVoices(), en = LANG !== 'ko', f = (a, b) => v.find(x => a.test(x.lang) && (!b || b.test(x.name)));
+    reader = (en ? f(/^en[-_]?US/i, /samantha|google|aria|jenny|ava/i) || f(/^en[-_]?US/i) || f(/^en/i) : f(/ko/i, /yuna|google|heami|sunhi|유나/i) || f(/^ko/i)) || reader;
+  } catch (e) { }
+}
+const speakable = s => s.replace(/♭/g, tr(' 플랫')).replace(/#/g, tr(' 샵')).replace(/[“”"『』★♪()]/g, ' ').replace(/[·/]/g, ', ').replace(/\s+/g, ' ').trim();
 function hush() { sayId++; talking = false; try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { } try { if (claudeTts) claudeTts.stop(); } catch (e) { } }
 // 말하고, 다 말하면 then을 부른다. 목소리가 안 나와도 글 읽을 시간만큼 지나면 이어 간다
 function say(s, then) {
-  hush(); const id = sayId, guess = 700 + s.length * 135, t0 = Date.now(); let done = false;
+  hush(); s = tr(s); const en = LANG !== 'ko', id = sayId, guess = 700 + s.length * (en ? 64 : 135), t0 = Date.now(); let done = false;
   const end = () => { if (done || id !== sayId) return; done = true; talking = false; talkEnd = T; if (then) then(); };
   talking = true; talkEnd = T + guess / 1000;
   if (!Store.set.voice) return setTimeout(end, Math.min(guess * .6, 2600));
   const text = speakable(s);
-  const byClaude = () => { if (!claudeTts) return false; claudeTts.speak(text, { language: 'ko', rate: .95 }).then(end, () => setTimeout(end, Math.max(0, guess - (Date.now() - t0)))); setTimeout(end, guess * 2.6 + 4000); return true; };
-  if (window.speechSynthesis) { if (!koVoice) findVoice(); }
-  if (koVoice) {
+  const byClaude = () => { if (!claudeTts) return false; claudeTts.speak(text, { language: en ? 'en' : 'ko', rate: .95 }).then(end, () => setTimeout(end, Math.max(0, guess - (Date.now() - t0)))); setTimeout(end, guess * 2.6 + 4000); return true; };
+  if (window.speechSynthesis) { if (!reader) findVoice(); }
+  if (reader) {
     try {
-      const u = new SpeechSynthesisUtterance(text); u.lang = 'ko-KR'; u.voice = koVoice; u.rate = .95; u.pitch = 1.15; u.volume = 1;
+      const u = new SpeechSynthesisUtterance(text); u.lang = en ? reader.lang : 'ko-KR'; u.voice = reader; u.rate = .95; u.pitch = 1.15; u.volume = 1;
       u.onend = end; u.onerror = () => { if (id === sayId && !byClaude()) setTimeout(end, 400); };
       say.keep = u; speechSynthesis.speak(u); setTimeout(end, guess * 2 + 2500); return;
     } catch (e) { }

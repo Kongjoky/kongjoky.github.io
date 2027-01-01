@@ -11,6 +11,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="딩동쓱싹">
+<script>
+// 기기 언어가 한국어가 아니면 설치되는 이름과 소개도 영어로
+(function(){var q=/[?&]lang=(ko|en)\b/.exec(location.search),s='';try{s=JSON.parse(localStorage.getItem('dingdong1')).set.lang||''}catch(e){}
+if((q&&q[1]||s||(/^ko/i.test(navigator.language||'')?'ko':'en'))==='ko')return;var d=document,f=function(a,k,v){d.querySelector(a).setAttribute(k,v)};
+d.documentElement.lang='en';d.title='Ding Dong Doodle: Piano and Drawing';f('link[rel=manifest]','href','manifest-en.webmanifest');f('meta[name=description]','content','A kids\' app for learning piano and drawing step by step, in four levels');f('meta[name=apple-mobile-web-app-title]','content','Ding Dong Doodle')})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#2b3560">
 <style>
@@ -24,6 +30,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 <body>
 <canvas id="c" role="application" aria-label="딩동쓱싹, 피아노와 그림 배우기">딩동쓱싹: 어린이 피아노와 그림 배우기</canvas>
 <script src="js/core.js"></script>
+<script src="js/en.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/ear.js"></script>
 <script src="js/art.js"></script>

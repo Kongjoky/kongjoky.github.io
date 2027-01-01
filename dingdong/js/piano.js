@@ -31,7 +31,7 @@ class Kbd {
     }
     for (const k of this.keys) { // 이름표와 손가락 번호는 맨 위에
       const h = hint[k.m], lab = label === 'all' || (label === 'do' && pc(k.m) === 0);
-      if (!k.b && lab) { const r = Math.min(k.w * .36, 21 * U, k.h * .15), y = k.y + k.h - r - Math.min(15, k.h * .08); circ(k.x + k.w / 2, y, r); fill(NC[pc(k.m)]); txt(SOL[pc(k.m)], k.x + k.w / 2, y + r * .05, r * 1.15, { c: '#fff' }); if (k.h > 150 && k.w > 30) txt(ABC[pc(k.m)], k.x + k.w / 2, y - r - 10 * U, 13 * U, { c: C.gray }); }
+      if (!k.b && lab) { const r = Math.min(k.w * .36, 21 * U, k.h * .15), y = k.y + k.h - r - Math.min(15, k.h * .08); circ(k.x + k.w / 2, y, r); fill(NC[pc(k.m)]); txt(SOL[pc(k.m)], k.x + k.w / 2, y + r * .05, r * 1.15, { c: '#fff' }); if (k.h > 150 && k.w > 30 && LANG === 'ko') txt(ABC[pc(k.m)], k.x + k.w / 2, y - r - 10 * U, 13 * U, { c: C.gray }); }
       if (k.b && label === 'all' && this.o.names && k.w > 22) txt(SOL[pc(k.m)], k.x + k.w / 2, k.y + k.h - 14, Math.min(13 * U, k.w * .36), { c: '#fff' });
       if (h && h !== true) { const r = Math.min(k.w * .33, 17 * U), y = k.b ? k.y + k.h * .5 : k.y + k.h * (k.h < 170 ? .46 : .56) + (calm() ? 0 : Math.sin(T * 6) * 3); circ(k.x + k.w / 2, y, r); fill(C.gold); stroke('#fffdf8', 2.5); txt(h, k.x + k.w / 2, y + r * .06, r * 1.3); }
     }
@@ -64,7 +64,7 @@ function restSym(x, y, sp, d) { g.fillStyle = C.ink; if (d >= 4) g.fillRect(x - 
 function drawSong(P, a, o) {
   const G = geo(P, a, o), X = t => G.left + (t - o.pos) * G.ppb; g.save(); card(a.x, a.y, a.w, a.h, 18); rr(a.x, a.y, a.w, a.h, 18); g.clip();
   if (o.v === 'bubble') {
-    const lo = P.lo, hi = P.hi, R = Math.min(25 * U, a.h * .13), ya = a.y + R * 2.1, yb = a.y + a.h - R * 1.35, Y = m => hi === lo ? (ya + yb) / 2 : lerp(yb, ya, (m - lo) / (hi - lo)) * (a.h > 260 ? 1 : 1);
+    const lo = P.lo, hi = P.hi, R = Math.min(25 * U, a.h * .13), ya = a.y + R * 2.1 + (H > W && a.h > 330 ? 20 * U : 0), /* 세운 화면에서는 위에 노래 이름이 있다 */ yb = a.y + a.h - R * 1.35, Y = m => hi === lo ? (ya + yb) / 2 : lerp(yb, ya, (m - lo) / (hi - lo)) * (a.h > 260 ? 1 : 1);
     P.bars.forEach((b, i) => { if (!i) return; const x = X(b) - G.ppb * .5; g.beginPath(); g.setLineDash([3, 7]); g.moveTo(x, a.y + 8); g.lineTo(x, a.y + a.h - 8); stroke('#e2dace', 2); g.setLineDash([]); });
     for (const e of P.ev) for (const n of e.n) { const x = X(e.t); if (x < a.x - 300 || x > a.x + a.w + 60) continue; const st = o.state(e), y = Y(n.m), c = NC[pc(n.m)], w = (n.d * G.ppb) - R * .5, now = st === 'now', r = now ? R * (calm() ? 1.08 : 1.08 + Math.sin(T * 6) * .05) : R;
       g.globalAlpha = st === 'miss' ? .3 : st === 'done' ? .5 : 1; if (n.d >= 1) { rr(x - r * .5, y - r * .42, Math.max(w, r), r * .84, r * .42); fill(shade(c, .45)); } circ(x, y, r); fill(c); stroke(now ? C.ink : n.h === 'L' ? '#4a7d9a' : shade(c, -.2), now ? 3.5 : 2.5);
@@ -129,7 +129,7 @@ class PianoLesson {
     // 딩동이의 말
     const A = this.capA, ch = this.land ? 0 : A.h; if (ch) cat(A.x + ch * .42, A.y + A.h - 2, ch * .98, { mood: this.mood, talk: talking && Store.set.voice, arm: this.mood ? 'up' : '', hop: this.mood });
     const bx = A.x + (ch ? ch * .9 : 0), bw = A.w - (ch ? ch * .9 : 0); speech(bx, A.y + (ch ? 4 : 0), bw, A.h - (ch ? 8 : 0), ch ? A.y + ch * .52 : 0);
-    txt(this.cap, bx + bw / 2, A.y + A.h / 2, ch ? 20 * Math.min(U, 1.35) : 17, { max: bw - 24, rows: ch ? 3 : 2, lh: 1.25 });
+    txt(this.cap, bx + bw / 2, A.y + A.h / 2, ch ? 20 * Math.min(U, 1.35) : 17, { max: bw - 34, rows: ch ? 3 : 2, lh: 1.25 });
     this.act.draw(this.midA); if (this.kb) { this.kb.draw(this.act.hint ? this.act.hint() : null, this.act.label || 'none'); const a = this.kb; hit('keys', this.keyA.x - 10, Math.min(...a.keys.map(k => k.y)) - 14, this.keyA.w + 20, H, null, { scroll: 1, quiet: 1 }); }
   }
   replay() { if (this.act.replay) this.act.replay(); else say(this.cap); }
@@ -163,7 +163,7 @@ const ACT = {
     return { r, label: o.label || (S.young ? 'all' : 'do'), expect: () => [list[i]], start() { ask(1); }, replay() { ask(0); },
       hint() { return (o.group || miss >= 2 || (S.young && miss >= 1)) && i < list.length ? { [list[i]]: o.group ? true : true } : null; },
       note(m) { if (i >= list.length || ok) return; if (m === list[i]) { S.good += miss ? .5 : 1; ok = 1; S.kb.light(m, C.mint, .7); sfx('good'); S.cheer(1); const k = S.kb.key(m); if (k) party(8, k.x + k.w / 2, k.y + k.h / 2); setTimeout(() => { ok = 0; i++; if (i >= list.length) S.next(); else ask(0); }, 750); } else { S.bad += .5; miss++; S.miss(list[i]); S.kb.light(m, '#cfc8cf', .4); if (miss === 2) S.tell(o.group ? '반짝이는 건반이야!' : names() + '는 여기! 반짝이는 건반을 눌러 봐.'); } },
-      draw(a) { const n = list.length, R = Math.min(a.h * .3, 78 * U), cy = a.y + a.h * .45, k = Math.min(i, n - 1); if (o.group) { picture(o.group === 2 ? 'g2' : 'g3', a.x + a.w / 2, cy, a.w * .8, a.h * .6); } else { const c = NC[pc(list[k])], s = 1 + (ok ? back(.8) * .15 : 0); circ(a.x + a.w / 2, cy, R * s); fill(c); stroke('#fff', 6); txt(nameOf(list[k]), a.x + a.w / 2, cy - R * .08, R * (nameOf(list[k]).length > 1 ? .62 : 1.05), { c: '#fff' }); txt(ABC[pc(list[k])], a.x + a.w / 2, cy + R * .6, R * .32, { c: '#fff' }); } dots(a, n, i + (ok ? 1 : 0)); } };
+      draw(a) { const n = list.length, R = Math.min(a.h * .3, 78 * U), cy = a.y + a.h * .45, k = Math.min(i, n - 1); if (o.group) { picture(o.group === 2 ? 'g2' : 'g3', a.x + a.w / 2, cy, a.w * .8, a.h * .6); } else { const c = NC[pc(list[k])], s = 1 + (ok ? back(.8) * .15 : 0); circ(a.x + a.w / 2, cy, R * s); fill(c); stroke('#fff', 6); txt(nameOf(list[k]), a.x + a.w / 2, cy - R * .08, R * (nameOf(list[k]).length > 1 ? .62 : 1.05), { c: '#fff' }); if (LANG === 'ko') txt(ABC[pc(list[k])], a.x + a.w / 2, cy + R * .6, R * .32, { c: '#fff' }); } dots(a, n, i + (ok ? 1 : 0)); } };
   },
 
   echo(S, r, phr, text) {

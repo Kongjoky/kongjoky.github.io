@@ -188,7 +188,7 @@ const artCache = {}; function myArt(k) { const L = Store.art.filter(a => a.w ===
 class Tale {
   constructor(i, b) { const n = pagesOf(Store.me); this.i = clamp(i == null ? Math.min(Store.me.rd || 0, Math.max(0, n - 1)) : i, 0, TALE.length - 1); this.b = b; }
   enter() { this.open(1); }
-  open(first) { this.t0 = T; const n = pagesOf(Store.me); this.lock = this.i >= n; if (!first) sfx('page'); if (this.lock) { say(n ? '다음 장은 다음에 배우러 오는 날 열려. 언제 와도 기다리고 있을게!' : '레슨을 하나 마치면 첫 장이 열려!'); return; } if (this.i >= (Store.me.rd || 0)) { Store.me.rd = this.i + 1; Store.save(); } say(TALE[this.i][2].replace(/[“”]/g, '')); }
+  open(first) { this.t0 = T; const n = pagesOf(Store.me); this.lock = this.i >= n; if (!first) sfx('page'); if (this.lock) { say(n ? '다음 장은 다음에 배우러 오는 날 열려. 언제 와도 기다리고 있을게!' : '레슨을 하나 마치면 첫 장이 열려!'); return; } if (this.i >= (Store.me.rd || 0)) { Store.me.rd = this.i + 1; Store.save(); } say(TALE[this.i][2]); }
   turn(k) { const j = this.i + k; if (j < 0 || j >= TALE.length || (k > 0 && this.lock)) return; this.i = j; this.open(); }
   picture(x, y, z) {
     const P = TALE[this.i], t = T - this.t0; g.save(); rr(x, y, z, z, 10); g.clip(); g.drawImage(sceneBg(P[0], Math.min(900, Math.round(z * Math.min(DPR, 1.5))), 1), x, y, z, z); g.translate(x, y); const k = z / 100;
@@ -203,7 +203,7 @@ class Tale {
   }
   draw() {
     g.drawImage(roomBg('s'), 0, 0, W, H); const land = W > H * 1.1, s = 46 * Math.min(U, 1.3), top = s + 22, n = pagesOf(Store.me), P = TALE[this.i], m = 14, bw = land ? Math.min(W - s * 2 - 60, (H - top - 20) * 1.86) : Math.min(W - 24, (H - top - s - 40) * .78), bh = land ? Math.min(H - top - 16, bw / 1.86) : Math.min(H - top - s - 40, bw * 1.5), bx = (W - bw) / 2, by = top + (H - top - (land ? 12 : s + 30) - bh) / 2;
-    btn('back', 12, 11, s, s, { ic: 'back', fn: () => go(this.b ? this.b() : new Home()) }); txt('달빛 그림책', W / 2, 11 + s / 2, 22 * U, { sf: 1, c: '#fff6e0' }); btn('say', W - 12 - s, 11, s, s, { ic: 'say', c: C.butter, off: this.lock, fn: () => say(P[2].replace(/[“”]/g, '')) });
+    btn('back', 12, 11, s, s, { ic: 'back', fn: () => go(this.b ? this.b() : new Home()) }); txt('달빛 그림책', W / 2, 11 + s / 2, 22 * U, { sf: 1, c: '#fff6e0' }); btn('say', W - 12 - s, 11, s, s, { ic: 'say', c: C.butter, off: this.lock, fn: () => say(P[2]) });
     drop(bx - 8, by - 6, bw + 16, bh + 12, 14, 2.4); rr(bx - 8, by - 6, bw + 16, bh + 12, 14); g.fillStyle = lin(bx, by, bx + bw, by + bh, ['#3f4a7c', '#2c3460']); g.fill(); for (let k = 2; k >= 0; k--) { rr(bx + k * 2 - 2, by + k - 1, bw - k * 4 + 4, bh - k * 2 + 4, 8); fill(k ? '#e5dac4' : '#fbf5e7'); }
     const z = land ? Math.min(bh - m * 2, bw / 2 - m * 1.6) : bw - m * 2, ix = land ? bx + (bw / 2 - z) / 2 : bx + m, iy = land ? by + (bh - z) / 2 : by + m, A = land ? { x: bx + bw / 2 + m * 1.6, y: by + m, w: bw / 2 - m * 3.2, h: bh - m * 2 } : { x: bx + m * 1.5, y: iy + z + 6, w: bw - m * 3, h: by + bh - iy - z - 12 };
     if (land) { g.fillStyle = lin(bx + bw / 2 - 26, 0, bx + bw / 2 + 26, 0, ['rgba(90,70,60,0)', 'rgba(90,70,60,.2)', 'rgba(90,70,60,0)']); g.fillRect(bx + bw / 2 - 26, by, 52, bh); }
