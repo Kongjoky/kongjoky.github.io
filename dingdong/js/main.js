@@ -19,7 +19,7 @@ window.addEventListener('keyup', e => { const m = KEYS[(e.key || '').toLowerCase
 document.addEventListener('visibilitychange', () => { if (document.hidden) { hush(); if (Mic.on) Mic.stop(); if (AC) AC.suspend(); } else { if (AC) AC.resume(); if (Store.set.inst === 'mic' && !Mic.on && scene instanceof PianoLesson && !scene.o.plain) Mic.start(); } });
 // 공개 주소로 열었을 때만: 설치 단추와 인터넷 없이 열기
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; }); window.addEventListener('appinstalled', () => { installer = null; });
-try { if (document.querySelector('link[rel=manifest]') && navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (e) { }
+try { if (document.querySelector('link[rel=manifest]') && navigator.serviceWorker) { const had = navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && scene instanceof Title) location.reload(); }); navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => { }); } } // 새 판이 오면 첫 화면에서 바로 바꾼다 catch (e) { }
 try { if (window.speechSynthesis) { findVoice(); speechSynthesis.onvoiceschanged = findVoice; } } catch (e) { }
 function loop(t) { requestAnimationFrame(loop); try { frame(t); if (focusAt) { const h = spots().find(q => q.id === focusAt); if (h) { rr(h.x - 4, h.y - 4, h.w + 8, h.h + 8, 16); stroke('#2f6fb0', 3); } } } catch (e) { errors.push(String(e && e.stack || e)); if (errors.length < 4) console.error(e); } }
 Store.load(); setLang(); Pets.open(); Store.link(); resize(); go(new Title()); requestAnimationFrame(loop);
