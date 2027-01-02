@@ -27,8 +27,8 @@ function eyePair(p, x1, x2, y, c) {
     else { ell(x, y, 2, 2.75, k * .1); fill(c); circ(x - .55, y - 1, .68); fill('#fff'); g.beginPath(); g.arc(x, y + .2, 3.1, Math.PI * (k < 0 ? 1.12 : 1.25), Math.PI * (k < 0 ? 1.75 : 1.88)); stroke(c, .7); } }
 }
 function sleeve(k, lift, c, paw, cuff, o) { // 어깨에서 내려오는 팔. lift 0 내림 .. 1 올림
-  g.save(); g.translate(k * 11.5, -46.5); g.rotate(k * lerp(-.3, -2.45, lift)); paint('M-4.2,-2 C-5.4,6 -5,14 -4.2,20 L4.2,20 C5,13 5,5 3.6,-2.4 C1,-4.4 -2.2,-4.2 -4.2,-2 Z', c, [-6, -4, 6, 21], { a: .2, b: .34 });
-  if (cuff) { rr(-4.9, 18, 9.8, 3.1, 1.4); fill(cuff); } paint('M-3.9,20.8 C-5,25 -3.6,28.6 0,28.8 C3.6,28.6 5,25 3.9,20.8 Z', paw, [-5, 20, 5, 29], { a: .3, b: .2 }); if (o) o(); g.restore();
+  g.save(); g.translate(k * 11.5, -46.5); g.rotate(k * lerp(-.3, -2.45, lift)); paint('M-4.2,-2 C-5.4,6 -5,14 -4.2,20 L4.2,20 C5,13 5,5 3.6,-2.4 C1,-4.4 -2.2,-4.2 -4.2,-2 Z', c, [-6, -4, 6, 21], c === paw ? { a: .25, b: .12, lo: '#7a3a3e' } : { a: .2, b: .34 });
+  if (cuff) { rr(-4.9, 18, 9.8, 3.1, 1.4); fill(cuff); } else if (c === paw) { g.fillStyle = c; g.fillRect(-4.1, 19, 8.2, 2.6); } paint('M-3.9,20.8 C-5,25 -3.6,28.6 0,28.8 C3.6,28.6 5,25 3.9,20.8 Z', paw, [-5, 20, 5, 29], { a: .3, b: .2 }); if (o) o(); g.restore();
 }
 const LIFT = { up: [1, 1], wave: [0, .92], wave2: [0, .78], pen: [.62, 0], '': [0, 0] };
 const BODY = {
