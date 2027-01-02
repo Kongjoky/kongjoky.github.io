@@ -96,7 +96,7 @@ function picSheet(lv) { let p = PIC[lv]; if (p) return p; p = PIC[lv] = { st: 0 
 // 다 그린 본보기 그림
 function thumb(L, size, bare) { // bare: 배경 없이 그림만
   const z = size || 300, key = (bare ? '_b' : '_t') + z; if (L[key]) return L[key];
-  if (!bare && z <= PZ && L.lv != null) { const p = picSheet(L.lv); if (!p.st) return blankPic || (blankPic = mkCanvas(4, 4)); if (p.st === 1) { const a = mkCanvas(z, z); a.getContext('2d').drawImage(p.im, L.n % 6 * PZ, Math.floor(L.n / 6) * PZ, PZ, PZ, 0, 0, z, z); return L[key] = a; } }
+  if (!bare && z <= PZ && L.lv != null && !L.own) { const p = picSheet(L.lv); if (!p.st) return blankPic || (blankPic = mkCanvas(4, 4)); if (p.st === 1) { const a = mkCanvas(z, z); a.getContext('2d').drawImage(p.im, L.n % 6 * PZ, Math.floor(L.n / 6) * PZ, PZ, PZ, 0, 0, z, z); return L[key] = a; } }
   const a = mkCanvas(z, z), c = a.getContext('2d', { willReadFrequently: true }), k = z / 100, lines = allLines(L); inkLines(c, lines, k, INK, 1.2); const wall = alphaOf(c, z, z), b = mkCanvas(z, z), d = b.getContext('2d'), im = d.createImageData(z, z); L.leak = [];
   colorPlan(L).rooms.slice().sort((p, q) => q.n - p.n).forEach(r => { const x = Math.round(r.x * k), y = Math.round(r.y * k); if (wall[y * z + x] > 90) return; flood(wall, z, z, x, y, im.data, rgbOf(r.col), Math.ceil(z / 190) + 1, 0); }); // 색칠 단계와 같은 색을 쓴다
   const f = mkCanvas(z, z), e = f.getContext('2d'); e.putImageData(im, 0, 0);
@@ -118,4 +118,4 @@ function sticker(im, z, edge) {
 }
 const CUT = []; // 오려 낸 본보기 모음
 function cutSheet(lv) { let p = CUT[lv]; if (p) return p; p = CUT[lv] = { st: 0 }; if (typeof location === 'undefined') { p.st = 2; return p; } const im = new Image(); im.onload = () => { p.im = im; p.st = 1; bgCache = {}; }; im.onerror = () => { p.st = 2; }; im.src = 'pics/' + lv + 'c.webp'; return p; }
-function cut(L) { if (L._cut) return L._cut; const p = cutSheet(L.lv); if (!p.st) return blankPic || (blankPic = mkCanvas(4, 4)); if (p.st === 1) { const a = mkCanvas(200, 200); a.getContext('2d').drawImage(p.im, L.n % 6 * 200, Math.floor(L.n / 6) * 200, 200, 200, 0, 0, 200, 200); return L._cut = a; } return L._cut = sticker(thumb(L, 200, 1), 200); }
+function cut(L) { if (L._cut) return L._cut; if (L.own) return L._cut = sticker(thumb(L, 200, 1), 200); const p = cutSheet(L.lv); if (!p.st) return blankPic || (blankPic = mkCanvas(4, 4)); if (p.st === 1) { const a = mkCanvas(200, 200); a.getContext('2d').drawImage(p.im, L.n % 6 * 200, Math.floor(L.n / 6) * 200, 200, 200, 0, 0, 200, 200); return L._cut = a; } return L._cut = sticker(thumb(L, 200, 1), 200); }

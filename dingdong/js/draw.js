@@ -84,7 +84,7 @@ class DrawLesson {
     const ws = this.o.duo || [Store.who]; let img = null; if (this.mode !== 'paper') { img = this.compose(480); if (this.dirty) { try { Store.addArt({ id: Date.now(), w: Store.who, t: this.L ? this.L.t : '자유 그림', img: img.toDataURL('image/jpeg', .82) }); } catch (e) { } if (this.L) try { const q = this.pet(); ws.forEach(w => Pets.put(w, this.L.id, q)); } catch (e) { } } } else if (this.L) img = (() => { const a = mkCanvas(480, 480), c = a.getContext('2d'); c.fillStyle = PAPER; c.fillRect(0, 0, 480, 480); c.drawImage(thumb(this.L, 480), 0, 0); return a; })();
     if (this.L && !this.o.solo) ws.forEach(w => Store.done('d', this.L.id, 3, w)); if (!this.L) { go(new Gallery()); return; } go(new Finish(3, this.L, 'd', { img, duo: this.o.duo, solo: this.o.solo || this.o.duo ? null : () => go(new DrawLesson(this.L, { solo: 1 })) }));
   }
-  quit() { if (this.dirty || this.phase === 'step') go(new Ask(this.free ? '그림을 그만 그릴까?' : '그만하고 나갈까?', '나갈래', () => go(this.L ? new LessonMap('d', this.L.lv) : new Home()), this)); else go(this.L ? new LessonMap('d', this.L.lv) : new Home()); }
+  quit() { if (this.dirty || this.phase === 'step') go(new Ask(this.free ? '그림을 그만 그릴까?' : '그만하고 나갈까?', '나갈래', () => go(this.L ? mapOf(this.L) : new Home()), this)); else go(this.L ? mapOf(this.L) : new Home()); }
   update(d) { if (this.moodT > 0) this.moodT -= d; this.warm(); if (this.phase === 'step' && this.demo < 9) this.demo += d; }
   draw() {
     g.drawImage(roomBg('d'), 0, 0, W, H); const tb = this.tb, b = tb * .8, pad = (tb - b) / 2 + 4, a = this.px;
