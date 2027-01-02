@@ -30,12 +30,12 @@ function songAct(S, id, o) {
     note(m, from) {
       if (mode === 'judge') { const now = { t: T, notes: [m], top: m }; if (pend && T - pend.t < .14) pend.notes.push(m); else { if (pend) this.take(pend); pend = now; } if (pend && J.fit(J.i, pend) === 1 && pend.notes.length >= J.ex[J.i].ms.length) { const p = pend; pend = null; this.take(p); } return; }
       if (mode === 'wait' && cur()) { const n = cur().n.find(a => a.m === m); if (n) { got[m] = 1; S.kb.light(m); this.step(); } else this.wrong(m); }
-      else if (mode === 'tempo') { const w = Math.max(.4, .3 / spb()); let b = null; for (const e of P.play) if (!state[e.t] && e.n.some(a => a.m === m && !(chordT[e.t] || {})[m]) && Math.abs(e.t - pos) < w && (!b || Math.abs(e.t - pos) < Math.abs(b.t - pos))) b = e; if (b) { const c = chordT[b.t] = chordT[b.t] || {}; c[m] = 1; S.kb.light(m); if (b.n.every(a => c[a.m])) { state[b.t] = 'done'; hits0++; S.good++; if (hits0 % 4 === 0) S.cheer(1); } } else S.kb.light(m, '#cfc8cf', .25); }
+      else if (mode === 'tempo') { const w = Math.max(.8, .55 / spb()); let b = null; for (const e of P.play) if (!state[e.t] && e.n.some(a => a.m === m && !(chordT[e.t] || {})[m]) && Math.abs(e.t - pos) < w && (!b || Math.abs(e.t - pos) < Math.abs(b.t - pos))) b = e; if (b) { const c = chordT[b.t] = chordT[b.t] || {}; c[m] = 1; S.kb.light(m); if (b.n.every(a => c[a.m])) { state[b.t] = 'done'; hits0++; S.good++; if (hits0 % 4 === 0) S.cheer(1); } } else S.kb.light(m, '#cfc8cf', .25); }
     },
     acc(e) { const nx = P.play[P.play.indexOf(e) + 1], until = nx ? nx.t : P.total; for (let t = Math.ceil(e.t - 1e-6); t < until; t++) { const list = accomp(P, t), dl = (t - e.t) * 60 / P.bpm; list.forEach(q => playNote(q[0], q[1], .7, dl)); } },
     end() {
       if (ended) return; ended = 1; S.cheer(1); sfx(o.stage && mode === 'tempo' ? 'fan' : 'star'); party(26); const part = lo || hi < N;
-      S.cap = mode === 'tempo' ? (hits0 / N > .6 ? '와, 박자가 딱딱 맞았어!' : '끝까지 쳤어! 정말 잘했어.') : part ? '그 마디, 이제 됐어! 처음부터 다시 쳐 볼까?' : '끝까지 쳤어! 이제 혼자 쳐 보고 별을 받아 볼까?'; mode = 'ask';
+      S.cap = mode === 'tempo' ? (hits0 / N > .5 ? '와, 박자가 딱딱 맞았어!' : '끝까지 쳤어! 정말 잘했어.') : part ? '그 마디, 이제 됐어! 처음부터 다시 쳐 볼까?' : '끝까지 쳤어! 이제 혼자 쳐 보고 별을 받아 볼까?'; mode = 'ask';
     },
     finish() { if (pend) { this.take(pend); pend = null; } if (!J || !J.H.length) { S.cap = '아직 소리가 안 들렸어. 한번 쳐 봐!'; idle = 0; return; } const r = J.result(); S.good += r.ok + r.part * .5; S.bad += (r.n - r.ok) * .5; const s = Store.me.s, old = s[id] || 0; s[id] = Math.max(old, r.score); Store.save(); mode = 'ask'; scene = new Report(S, this, P, r, o, old); trans = 1; hits = []; scene.enter(); },
     update(d) {
@@ -46,8 +46,8 @@ function songAct(S, id, o) {
       }
       else if (mode === 'demo' || mode === 'tempo') { const b = (T - t0) / spb(); for (const e of P.ev) if (e.t > last && e.t <= b && mode === 'demo') e.n.forEach(n => { playNote(n.m, .75, n.d * spb() * .95); lastOwn = T; S.kb.light(n.m, null, Math.min(.6, n.d * spb() * .8)); state[e.t] = 'done'; });
         for (let k = Math.ceil(last - 1e-6); k <= b; k++) if (k > last) { if (k < 0) sfx('tick'); else if (k < P.total) { lastOwn = T; accomp(P, k).forEach(q => playNote(q[0], q[1], spb() * 1.1)); } } last = b; pos = b;
-        if (mode === 'tempo') for (const e of P.play) if (!state[e.t] && b - e.t > Math.max(.45, .32 / spb())) state[e.t] = 'miss';
-        if (b > P.total + .2) { if (mode === 'demo') { if (o.menu) { reset(); mode = 'menu'; pos = P.play[0].t - .2; S.cap = '이제 쳐 볼까?'; } else this.follow(); } else { S.bad += (N - hits0) * .15; this.end(); } } }
+        if (mode === 'tempo') for (const e of P.play) if (!state[e.t] && b - e.t > Math.max(.85, .6 / spb())) state[e.t] = 'miss';
+        if (b > P.total + (mode === 'tempo' ? .8 : .2)) { if (mode === 'demo') { if (o.menu) { reset(); mode = 'menu'; pos = P.play[0].t - .2; S.cap = '이제 쳐 볼까?'; } else this.follow(); } else { S.bad += (N - hits0) * .15; this.end(); } } }
     },
     draw(a) {
       const s = 44 * Math.min(U, 1.3), ask = mode === 'ask' || mode === 'menu', bar = S.land ? 0 : s + 12, na = { x: a.x, y: a.y, w: a.w, h: a.h - bar }; const cols = S.land && o.v === 'staff' && mode !== 'judge' && !ask ? 2 : 1; if (S.land) na.w -= (s + 8) * cols + 4;
