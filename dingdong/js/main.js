@@ -11,9 +11,10 @@ window.addEventListener('resize', resize); window.addEventListener('orientationc
 const KEYS = { a: 60, w: 61, s: 62, e: 63, d: 64, f: 65, t: 66, g: 67, y: 68, h: 69, u: 70, j: 71, k: 72 };
 // Tab으로 단추를 옮겨 다니고 Enter로 누른다
 let focusAt = null; const spots = () => hits.filter(h => h.fn && !h.quiet).sort((a, b) => a.y - b.y || a.x - b.x);
-window.addEventListener('keydown', e => { if (e.key === 'Tab') { const L = spots(); if (!L.length) return; e.preventDefault(); wake(); let i = focusAt ? L.findIndex(h => h.id === focusAt) : -1; i = i < 0 ? (e.shiftKey ? L.length - 1 : 0) : (i + (e.shiftKey ? L.length - 1 : 1)) % L.length; focusAt = L[i].id; } else if (e.key === 'Enter' && focusAt && !e.repeat) { const h = spots().find(q => q.id === focusAt); if (h) { e.preventDefault(); wake(); sfx('tap'); h.fn({ x: h.x + h.w / 2, y: h.y + h.h / 2 }); } } });
+const typing = e => e.target && e.target.tagName === 'INPUT';
+window.addEventListener('keydown', e => { if (typing(e)) return; if (e.key === 'Tab') { const L = spots(); if (!L.length) return; e.preventDefault(); wake(); let i = focusAt ? L.findIndex(h => h.id === focusAt) : -1; i = i < 0 ? (e.shiftKey ? L.length - 1 : 0) : (i + (e.shiftKey ? L.length - 1 : 1)) % L.length; focusAt = L[i].id; } else if (e.key === 'Enter' && focusAt && !e.repeat) { const h = spots().find(q => q.id === focusAt); if (h) { e.preventDefault(); wake(); sfx('tap'); h.fn({ x: h.x + h.w / 2, y: h.y + h.h / 2 }); } } });
 window.addEventListener('pointerdown', () => { focusAt = null; }, true);
-window.addEventListener('keydown', e => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const m = KEYS[(e.key || '').toLowerCase()]; if (m) { wake(); keyIn(m, 'kbd'); } });
+window.addEventListener('keydown', e => { if (typing(e) || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; const m = KEYS[(e.key || '').toLowerCase()]; if (m) { wake(); keyIn(m, 'kbd'); } });
 window.addEventListener('keyup', e => { const m = KEYS[(e.key || '').toLowerCase()]; if (m) keyOut(m, 'kbd'); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { hush(); if (Mic.on) Mic.stop(); if (AC) AC.suspend(); } else { if (AC) AC.resume(); if (Store.set.inst === 'mic' && !Mic.on && scene instanceof PianoLesson && !scene.o.plain) Mic.start(); } });
 // 공개 주소로 열었을 때만: 설치 단추와 인터넷 없이 열기

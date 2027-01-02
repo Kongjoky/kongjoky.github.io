@@ -1864,7 +1864,7 @@ const EN = {"씨앗":"Seed",
 "Language (언어)":"Language (언어)"};
 // 이어 붙여 만든 문장. 앞에서부터 처음 맞는 것을 쓴다
 const ENP = [
-  [/^([^ ]+) 차례! (.+)$/, (a, b) => tr(a) + "'s turn! " + tr(b)],
+  [/^(.{1,10}) 차례! (.+)$/, (a, b) => tr(a) + "'s turn! " + tr(b)],
   [/^(.+)! 어디에 그릴까\?$/, a => tr(a) + '! Where will you draw it?'],
   [/^종이 그림을 색칠해 봐! (.+)$/, a => 'Color your paper drawing! ' + tr(a)],
   [/^둘이 같이 꾸며 봐! (.+)$/, a => 'Decorate it together! ' + tr(a)],
@@ -1903,7 +1903,7 @@ const ENP = [
   [/^선물! (.+)$/, a => 'Gift! ' + tr(a)],
   [/^받은 선물 (.+)$/, a => 'Gift received: ' + tr(a)],
   [/^선물 (.+)$/, a => 'Gift: ' + tr(a)],
-  [/^1\. 우리 정원: [^]* 모두 (\d+)장이고[^]*$/, n => '1. Our Garden: Finish a piano lesson and a flower that sings that song blooms. Finish a drawing lesson and your child\'s picture comes to play in the garden. All four friends share one garden.\n2. Moonlight Book: One page opens each day your child comes to learn. There are ' + n + ' pages, and a few days off won\'t lose anything.\n3. Together: Take turns playing, play the echo game, or draw one picture together. There are no scores.\n4. Gifts: Every two groups of lessons, your child gets a new sound, stage, background or brush. The app always shows what the gift will be. There are no lucky draws and nothing to buy.'],
+  [/^1\. 우리 정원: [^]* 모두 (\d+)장이고[^]*$/, n => '1. Our Garden: Finish a piano lesson and a flower that sings that song blooms. Finish a drawing lesson and your child\'s picture comes to play in the garden. Everyone shares one garden.\n2. Moonlight Book: One page opens each day your child comes to learn. There are ' + n + ' pages, and a few days off won\'t lose anything.\n3. Together: Take turns playing, play the echo game, or draw one picture together. There are no scores.\n4. Gifts: Every two groups of lessons, your child gets a new sound, stage, background or brush. The app always shows what the gift will be. There are no lucky draws and nothing to buy.'],
   [/^피아노: (.+)$/, a => 'Piano: ' + tr(a)],
   [/^그림: (.+)$/, a => 'Drawing: ' + tr(a)],
   [/^마친 레슨은 피아노 (\d+)개, 그림 (\d+)개이고, 배운 날은 (\d+)일이에요\.$/, (a, b, c) => 'Lessons finished: piano ' + a + ', drawing ' + b + '. Days learned: ' + c + '.'],
@@ -1924,7 +1924,7 @@ const ENP = [
 ];
 const TRC = new Map(), HAN = /[가-힣]/; let LANG = 'ko'; const trMiss = new Set();
 function tr(s) {
-  if (LANG === 'ko') return s; s = String(s); if (!HAN.test(s)) return s; let v = TRC.get(s); if (v != null) return v; v = EN[s];
+  if (LANG === 'ko') return s; s = String(s); if (!HAN.test(s) || NAMES.has(s)) return s; let v = TRC.get(s); if (v != null) return v; v = EN[s];
   if (v == null) for (const [re, fn] of ENP) { const m = re.exec(s); if (m) { v = fn(...m.slice(1)); break; } }
   if (v == null && s.includes('\n')) v = s.split('\n').map(tr).join('\n'); if (v == null) for (const m of s.matchAll(/[.!?] /g)) { const a = EN[s.slice(0, m.index + 1)]; if (a) { v = a + ' ' + tr(s.slice(m.index + 2)); break; } } // 두 문장을 이은 말
   if (v == null) { trMiss.add(s); v = s; } TRC.set(s, v); return v;

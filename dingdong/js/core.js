@@ -19,6 +19,7 @@ function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { co
 function mkCanvas(w, h) { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
 
 function resize() {
+  const ae = document.activeElement; if (ae && ae.tagName === 'INPUT' && Math.abs((window.innerWidth || 360) - W) < 2) { cv.style.height = H + 'px'; return; } cv.style.height = ''; // 글자판이 올라온 동안은 화면을 그대로 둔다
   const w = window.innerWidth || 360, h = window.innerHeight || 640;
   DPR = Math.min(window.devicePixelRatio || 1, 2);
   W = w; H = h; U = clamp(Math.min(W, H) / 390, .82, 1.75);
@@ -138,7 +139,7 @@ function findVoice() {
   } catch (e) { }
 }
 const speakable = s => s.replace(/♭/g, tr(' 플랫')).replace(/#/g, tr(' 샵')).replace(/[“”"『』★♪()]/g, ' ').replace(/[·/]/g, ', ').replace(/\s+/g, ' ').trim();
-function hush() { sayId++; talking = false; try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { } try { if (claudeTts) claudeTts.stop(); } catch (e) { } }
+function hush() { sayId++; talking = false; try { if (window.DDApp) DDApp.stop(); } catch (e) { } try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { } try { if (claudeTts) claudeTts.stop(); } catch (e) { } }
 // 말하고, 다 말하면 then을 부른다. 목소리가 안 나와도 글 읽을 시간만큼 지나면 이어 간다
 function say(s, then) {
   hush(); s = tr(s); const en = LANG !== 'ko', id = sayId, guess = 700 + s.length * (en ? 64 : 135), t0 = Date.now(); let done = false;
@@ -146,6 +147,7 @@ function say(s, then) {
   talking = true; talkEnd = T + guess / 1000;
   if (!Store.set.voice) return setTimeout(end, Math.min(guess * .6, 2600));
   const text = speakable(s);
+  if (window.DDApp) { try { if (DDApp.speak(text, en ? 'en' : 'ko', id)) { say.app = { id, end }; setTimeout(end, guess * 2 + 2500); return; } } catch (e) { } }
   const byClaude = () => { if (!claudeTts) return false; claudeTts.speak(text, { language: en ? 'en' : 'ko', rate: .95 }).then(end, () => setTimeout(end, Math.max(0, guess - (Date.now() - t0)))); setTimeout(end, guess * 2.6 + 4000); return true; };
   if (window.speechSynthesis) { if (!reader) findVoice(); }
   if (reader) {
@@ -159,28 +161,34 @@ function say(s, then) {
 }
 
 // ── 저장: 이 기기. Claude 안에서 열면 본인만 보는 곳에도 진도를 남겨 다른 기기와 이어진다
-const one = () => ({ t: 0, p: {}, d: {}, s: {}, miss: {}, days: {} }), WHO = ['a', 'b', 'c', 'd'], blank = () => Object.fromEntries(WHO.map(k => [k, one()]));
+const one = () => ({ t: 0, p: {}, d: {}, s: {}, miss: {}, days: {} }), NAMES = new Set(); let WHO = []; // WHO: 지금 있는 아이들. 지운 아이는 x만 남겨 다른 기기에서도 사라지게 한다
+const used = m => m && !m.x && (m.nm || ['p', 'd', 's', 'days'].some(f => Object.keys(m[f] || {}).length) || m.lp != null || m.ld != null);
 const Store = {
-  prof: blank(), who: 'a', set: { voice: true, open: false, label: true, tempo: 1, inst: '' }, art: [], doc: null,
+  prof: {}, who: '', set: { voice: true, open: false, label: true, tempo: 1, inst: '' }, art: [], doc: null,
   load() {
-    try { const s = JSON.parse(localStorage.getItem('dingdong1') || 'null'); if (s) { for (const k of WHO) if (s.prof[k]) Object.assign(this.prof[k], s.prof[k]); Object.assign(this.set, s.set); this.who = s.who || 'a'; } } catch (e) { }
+    try { const s = JSON.parse(localStorage.getItem('dingdong1') || 'null'); if (s) { Object.assign(this.set, s.set); this.who = s.who || ''; for (const k in s.prof || {}) if (s.prof[k].x || used(s.prof[k])) this.prof[k] = Object.assign(one(), s.prof[k]); } } catch (e) { }
     try { this.art = JSON.parse(localStorage.getItem('dingdongArt') || '[]'); } catch (e) { this.art = []; }
-    for (const k of WHO) upgrade(this.prof[k]);
+    for (const k in this.prof) upgrade(this.prof[k]); this.names();
   },
-  get me() { return this.prof[this.who]; },
+  get me() { return this.prof[this.who] || (this.nobody = this.nobody || one()); },
+  names() { WHO = Object.keys(this.prof).filter(k => !this.prof[k].x).sort((a, b) => (this.prof[a].born || 0) - (this.prof[b].born || 0) || (a < b ? -1 : 1)); if (!WHO.includes(this.who)) this.who = WHO[0] || ''; NAMES.clear(); for (const k of WHO) if (this.prof[k].nm) NAMES.add(this.prof[k].nm); TRC.clear(); },
+  add() { const k = 'u' + Date.now().toString(36); this.prof[k] = one(); this.prof[k].born = Date.now(); return k; },
+  drop(k) { this.prof[k] = Object.assign(one(), { t: Date.now(), x: 1 }); Pets.wipe(k); this.art = this.art.filter(a => a.w !== k); this.saveArt(); this.names(); this.save(); },
   keep() { try { localStorage.setItem('dingdong1', JSON.stringify({ prof: this.prof, set: this.set, who: this.who })); } catch (e) { } },
   save() { this.keep(); clearTimeout(this.tm); this.tm = setTimeout(() => this.push(), 1500); },
   stars(kind, id) { return this.me[kind][id] || 0; },
-  done(kind, id, n, who) { const m = who ? this.prof[who] : this.me; if (!who || who === this.who) this.fresh = !m[kind][id]; m[kind][id] = Math.max(m[kind][id] || 0, n); const d = new Date(), k = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); m.days[k] = (m.days[k] || 0) + 1; this.save(); },
+  done(kind, id, n, who) { const m = who ? this.prof[who] : this.me; if (!m) return; /* 같이 논 동물 친구는 기록이 없다 */ if (!who || who === this.who) this.fresh = !m[kind][id]; m[kind][id] = Math.max(m[kind][id] || 0, n); const d = new Date(), k = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); m.days[k] = (m.days[k] || 0) + 1; this.save(); },
   addArt(a) { this.art.unshift(a); while (this.art.length > 40) this.art.pop(); this.saveArt(); },
   saveArt() { for (let n = 0; n < 12; n++) { try { localStorage.setItem('dingdongArt', JSON.stringify(this.art)); return true; } catch (e) { if (this.art.length < 2) return false; this.art.pop(); } } return false; },
   // t는 진도를 처음으로 돌린 때. 더 늦게 돌린 쪽을 따른다. lt는 단계를 고른 때
   merge(o) {
-    for (const k of WHO) {
-      const q = o && o[k], t = q && q.t || 0; if (!q || t < this.prof[k].t) continue; if (t > this.prof[k].t) { this.prof[k] = one(); this.prof[k].t = t; } const m = this.prof[k];
+    for (const k in o || {}) {
+      const q = o[k], t = q && q.t || 0; if (!q || !/^[a-d]$|^u[0-9a-z]+$/.test(k) || (!this.prof[k] && !q.x && !used(q))) continue; if (!this.prof[k]) this.prof[k] = one(); if (t < this.prof[k].t) continue; if (t > this.prof[k].t) { const w = this.prof[k]; this.prof[k] = one(); this.prof[k].t = t; if (q.x) { this.prof[k].x = 1; continue; } for (const f of ['nm', 'av', 'at', 'born']) if (w[f] != null) this.prof[k][f] = w[f]; } const m = this.prof[k]; if (m.x) continue;
+      if (typeof q.nm === 'string' && q.nm && (q.at || 0) > (m.at || 0)) { m.nm = q.nm.slice(0, 10); m.av = q.av ? cleanAv(q.av) : m.av; m.at = q.at; } if (+q.born && !m.born) m.born = +q.born;
       for (const f of ['p', 'd', 's', 'days', 'miss']) { const from = q[f] || {}, to = m[f]; for (const i in from) if (typeof from[i] === 'number') to[i] = Math.max(to[i] || 0, from[i]); }
       for (const f of ['lp', 'ld']) if ([0, 1, 2, 3].includes(q[f]) && (m[f] == null || (q.lt || 0) > (m.lt || 0))) m[f] = q[f]; if (+q.rd) m.rd = Math.max(m.rd || 0, +q.rd); m.lt = Math.max(m.lt || 0, +q.lt || 0) || undefined; upgrade(m);
     }
+    this.names();
   },
   async link() {
     try {
