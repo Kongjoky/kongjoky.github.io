@@ -154,7 +154,7 @@ window.ddBack = () => { const h = hits.find(q => q.id === 'back' && q.fn); if (!
 window.ddSpoken = id => { if (say.app && say.app.id === id) say.app.end(); };
 
 Object.assign(EN, {
-  '주인공': 'Stars', '루아': 'Lua', '리아': 'Ria', '넘긴 긴 머리': 'Swept back', '어깨 머리': 'Shoulder', '줄무늬 셔츠': 'Striped set', '체크 프릴 옷': 'Gingham', '투명 안경': 'Clear glasses',
+  '주인공': 'Stars', '루아': 'Lua', '리아': 'Lia', '넘긴 긴 머리': 'Swept back', '어깨 머리': 'Shoulder', '줄무늬 셔츠': 'Striped set', '체크 프릴 옷': 'Gingham', '투명 안경': 'Clear glasses',
   '내 이름 추가하기': 'Add my name', '내 이름': 'My name', '여기를 눌러 시작해!': 'Tap here to start!', '이름을 적고 내 캐릭터를 꾸며 봐!': 'Type your name and make your own character!', '마음껏 꾸며 봐!': 'Dress up any way you like!', '이름을 적어 줘!': 'Please type your name!', '내 캐릭터 꾸미기': 'My character', '꾸미기': 'Edit', '머리 모양': 'Hair', '머리 색': 'Hair color', '피부': 'Skin', '옷': 'Outfit', '옷 색': 'Color', '장식': 'Extras',
   '단발머리': 'Bob', '긴 머리': 'Long', '양 갈래': 'Pigtails', '하나로 묶기': 'Ponytail', '올림머리': 'Bun', '곱슬머리': 'Curly', '짧은 머리': 'Short', '원피스': 'Dress', '멜빵바지': 'Overalls', '모자 옷': 'Hoodie', '체조복': 'Gymnast', '연주회 옷': 'Concert', '없음': 'None', '리본': 'Bow', '꽃': 'Flowers', '별 핀': 'Star clips', '베레모': 'Beret', '안경': 'Glasses', '왕관': 'Crown', '고양이 귀': 'Cat ears',
   '다 됐어!': 'All done!', '이걸로 시작!': "Let's go!", '내 진도': 'My progress', '이어서 하기': 'Keep going', '시작하기': 'Start', '다음 레슨': 'Next', '어서 와! 이제 첫 레슨을 해 볼까?': 'Welcome! Ready for your first lesson?', '이름과 캐릭터 꾸미기': 'Edit name and character', '안드로이드 앱 받기': 'Get the Android app', '그림을 사진첩에 담았어!': 'Saved to your photos!',
