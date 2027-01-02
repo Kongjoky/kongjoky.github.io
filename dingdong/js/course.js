@@ -28,9 +28,9 @@ function upgrade(m) {
   return m;
 }
 const starsOf = m => ['p', 'd'].reduce((a, k) => a + Object.values(m[k]).reduce((x, y) => x + y, 0), 0);
-const isOpen = (kind, L) => L.n && LIST(kind, 3).slice(-1).some(q => Store.stars(kind, q.id)) || Store.set.open || L.n === 0 || !!Store.stars(kind, L.id) || !!Store.stars(kind, ORDER[kind][L.lv][L.n - 1]);
-// 그 단계에서 마지막으로 마친 곳의 다음 레슨. 끝까지 갔으면 다음 단계에서
-function after(kind, lv) { const L = LIST(kind, lv); let i = L.length; while (i > 0 && !Store.stars(kind, L[i - 1].id)) i--; return L[i]; }
+const isOpen = () => true; // 모든 레슨은 순서와 상관없이 언제든 할 수 있다
+// 그 단계에서 마지막으로 마친 곳의 다음 레슨. 끝까지 갔으면 건너뛴 레슨, 그것도 없으면 다음 단계에서
+function after(kind, lv) { const L = LIST(kind, lv); let i = L.length; while (i > 0 && !Store.stars(kind, L[i - 1].id)) i--; return L[i] || L.find(q => !Store.stars(kind, q.id)); }
 function nextIn(kind) { for (let lv = levelOf(kind); lv < 4; lv++) { const l = after(kind, lv); if (l) return { k: kind, L: l }; } for (let lv = 3; lv >= 0; lv--) { const l = LIST(kind, lv).find(q => !Store.stars(kind, q.id)); if (l) return { k: kind, L: l }; } return null; }
 // 오늘 할 것: 피아노와 그림을 번갈아. last는 방금 끝낸 쪽
 function nextUp(last) { const a = nextIn('p'), b = nextIn('d'); if (!a || !b) return a || b; if (last) return last === 'p' ? b : a; return a.L.lv * PER + a.L.n - levelOf('p') * PER <= b.L.lv * PER + b.L.n - levelOf('d') * PER ? a : b; }
